@@ -6020,6 +6020,14 @@ open class CarPlayHostActivity : ComponentActivity() {
         object : AirPlaySessionListener {
             private val diagnosticLog = sessionLog
 
+            override fun onHostUiRequested(session: AirPlaySession): Boolean {
+                if (isFinishing || isDestroyed || shuttingDown.get() || !hasWindowFocus()) return false
+                runOnUiThread {
+                    if (controllerGeneration == restartGeneration && !shuttingDown.get()) openSettingsMenu()
+                }
+                return true
+            }
+
             override fun onCornerMask(session: AirPlaySession, png: ByteArray, displayWidth: Int) {
                 runOnUiThread {
                     if (controllerGeneration != restartGeneration || shuttingDown.get() ||

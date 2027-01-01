@@ -842,7 +842,7 @@
     <string name="car_button_icon">Ícone</string>
     <string name="car_button_icon_custom">Ícone personalizado</string>
     <string name="car_button_name">Nome</string>
-    <string name="car_button_description">O CarPlay mostra este ícone e nome na lista de apps. Toque nele para voltar à tela própria do carro. As mudanças valem na próxima vez que o CarPlay conectar.</string>
+    <string name="car_button_description">O CarPlay mostra este ícone e nome na lista de apps. Toque nele para abrir o menu de configurações rápidas. As mudanças valem na próxima vez que o CarPlay conectar.</string>
     <string name="car_button_saved_next_connection">Salvo. O CarPlay mostra o novo ícone e nome na próxima vez que conectar.</string>
     <string name="this_head_unit_has_no_image_picker">Esta central não tem um seletor de imagens.</string>
 

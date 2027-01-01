@@ -9,8 +9,8 @@ import android.util.Log
  *
  * Without FLAG_ACTIVITY_NEW_TASK, Android adds a home screen that is not declared singleTask to DiPlay's own task.
  * Two head units (Android 9 in #610, Android 10 in #1408) refused such a start with IllegalStateException "Can't
- * change activity type once set", and the uncaught exception closed DiPlay. The car icon in CarPlay already starts the
- * home screen with the flag. If the head unit still refuses, DiPlay goes to the back, so the button leaves it anyway.
+ * change activity type once set", and the uncaught exception closed DiPlay. If the head unit still refuses, DiPlay
+ * goes to the back, so the button leaves it anyway.
  */
 internal object CarHomeStart {
     private const val TAG = "DiPlay"
