@@ -9,7 +9,7 @@
 ## 1. 在 Cloudflare 建立页面和 OTA 接口
 
 1. 在 [Cloudflare 控制台](https://dash.cloudflare.com/) 创建 [Pages Direct Upload 项目](https://developers.cloudflare.com/pages/get-started/direct-upload/)，生产分支使用 `main`。记录项目名和实际生成的 `https://….pages.dev` 地址。再把长期使用的自定义 HTTPS 域名（例如 `updates.example.com`）绑定到这个 Pages 项目并开启代理。
-2. 在 **Storage & databases → KV** 创建一个命名空间，记录其 32 位十六进制 ID。接口的两个绑定 `META`、`RELEASE_ASSETS` 都指向这一个命名空间，键前缀互不冲突。
+2. 在 **Storage & databases → KV** 创建一个命名空间，记录其 32 位十六进制 ID。接口的三个绑定 `META`、`RELEASE_ASSETS`、`RATE_KV` 都指向这一个命名空间，键前缀互不冲突。
 3. 新建一个 Cloudflare API Token，权限至少包含目标账户的 **Pages Edit** 和 **Workers KV Storage Edit**；记录 Account ID。发布 APK 和元数据走 KV REST API，页面和 OTA 接口部署走 Pages Direct Upload。部署时会用 `scripts/build_site.py` 生成属于当前 fork 的下载链接和版本号，再把 `site/` 静态页与 Functions 一起上传。
 4. 下载域名：可以继续使用同一个更新域名（`ASSET_BASE_URL` 不设置时默认等于 `UPDATE_API_BASE`），也可以再绑定一个指向同一 Pages 项目的自定义域名。不要使用 `*.r2.dev`。
 
