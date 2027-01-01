@@ -88,9 +88,9 @@ describe("KV storage adapter", () => {
 
   it("converts KV bindings and leaves R2 bindings untouched", () => {
     const { asBinding } = fakeKv();
-    const converted = kvStorageEnv({ META: asBinding, RATE_KV: asBinding });
+    const converted = kvStorageEnv({ META: asBinding, OTHER: asBinding });
     expect(converted.META).not.toBe(asBinding);
-    expect(converted.RATE_KV).toBe(asBinding);
+    expect(converted.OTHER).toBe(asBinding);
 
     const r2Like = { get: async () => null };
     const env = { META: r2Like };

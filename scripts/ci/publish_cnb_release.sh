@@ -5,7 +5,7 @@
 #   publish_cnb_release.sh <apk-path> <tag> <version-name> [release-notes-file]
 #
 # 必填环境变量：
-#   CNB_RELEASE_REPO     目标 Release 仓库 slug，默认 sziit-coding/mgulu/diplay-releases
+#   CNB_RELEASE_REPO     目标 Release 仓库 slug，必填
 #   CNB_RELEASE_TOKEN    对目标仓库具备 repo-release:rw 权限的 CNB 访问令牌
 #                        （未设置时回退使用流水线内置 CNB_TOKEN）
 #
@@ -39,7 +39,7 @@ tag="${2:?用法: $0 <apk-path> <tag> <version-name> [release-notes-file]}"
 version_name="${3:?用法: $0 <apk-path> <tag> <version-name> [release-notes-file]}"
 notes_file="${4:-}"
 
-: "${CNB_RELEASE_REPO:=sziit-coding/mgulu/diplay-releases}"
+: "${CNB_RELEASE_REPO:?缺少 CNB_RELEASE_REPO}"
 token="${CNB_RELEASE_TOKEN:-${CNB_TOKEN:-}}"
 if [ -z "$token" ]; then
   echo "缺少 CNB_RELEASE_TOKEN（流水线内也可退回使用 CNB_TOKEN）" >&2

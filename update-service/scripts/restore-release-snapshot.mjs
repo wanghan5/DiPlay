@@ -41,7 +41,7 @@ Restore a release snapshot from an artifact that already exists in KV.
 This writes the snapshot and checksums only. It never updates latest.json.
 
 Required:
-  --channel <name>         Update channel, for example beta
+  --channel <name>         Update channel, for example stable
   --version <version>      Short app version, for example 0.2.21
   --version-name <text>    Full display version, for example
                            0.2.21_凯美瑞A导航适配版_0.1.0

@@ -144,12 +144,12 @@ describe("security policy evaluation", () => {
   it("rejects unsafe notice links and orphan notice references", () => {
     expect(parseSecurityCatalog({
       enabled: true,
-      notices: [{ ...notice, action: { label: "官网", url: "http://diplay.mgulu.com" } }],
+      notices: [{ ...notice, action: { label: "官网", url: "http://diplay.example.com" } }],
       rules: [],
     }, 1)).toBeNull();
     expect(parseSecurityCatalog({
       enabled: true,
-      notices: [{ ...notice, action: { label: "官网", url: "https://mgulu.com.evil.example" } }],
+      notices: [{ ...notice, action: { label: "官网", url: "https://example.com.evil.example" } }],
       rules: [],
     }, 1)).toBeNull();
     expect(parseSecurityCatalog({

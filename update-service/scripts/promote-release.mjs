@@ -100,8 +100,8 @@ async function main() {
 Promote an existing release snapshot to the channel's current version.
 
 Required:
-  --channel <name>         Update channel, for example alpha
-  --release-key <key>      Release snapshot key (versionName), for example 0.2.23-camry-v2-alpha.1
+  --channel <name>         Update channel, for example stable
+  --release-key <key>      Release snapshot key (versionName), for example 0.2.23-camry-v1
 
 Optional:
   --app <id>               Default: diplay

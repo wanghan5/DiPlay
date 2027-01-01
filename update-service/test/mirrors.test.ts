@@ -9,7 +9,7 @@ import { onRequestGet as latest } from "../functions/api/v1/apps/[appId]/[platfo
 import { onRequestGet as publicLatest } from "../functions/api/v1/apps/[appId]/[platform]/[channel]/public-latest";
 
 const BASE = "https://dl.example.com";
-const REPO = "sziit-coding/mgulu/diplay-releases";
+const REPO = "example/mirror/diplay-releases";
 const CNB_APK = `https://cnb.cool/${REPO}/-/releases/download/v0.7.0/diplay-camry-a-0.7.0.apk`;
 const CNB_SUMS = `https://cnb.cool/${REPO}/-/releases/download/v0.7.0/SHA256SUMS.txt`;
 const ORIGIN_APK = `${BASE}/apps/diplay/android/stable/0.7.0/0.7.0.apk`;
@@ -99,11 +99,11 @@ describe("artifact mirrors", () => {
 
   it("ignores mirrors that are not plain https CNB release downloads", () => {
     const rejected = [
-      "https://evil.example/sziit-coding/mgulu/diplay-releases/-/releases/download/v0.7.0/a.apk",
-      "http://cnb.cool/sziit-coding/mgulu/diplay-releases/-/releases/download/v0.7.0/a.apk",
+      "https://evil.example/example/mirror/diplay-releases/-/releases/download/v0.7.0/a.apk",
+      "http://cnb.cool/example/mirror/diplay-releases/-/releases/download/v0.7.0/a.apk",
       "https://cnb.cool/other-group/other-repo/-/releases/download/v0.7.0/a.apk",
-      "https://cnb.cool/sziit-coding/mgulu/diplay-releases/blob/main/a.apk",
-      "https://user@cnb.cool/sziit-coding/mgulu/diplay-releases/-/releases/download/v0.7.0/a.apk",
+      "https://cnb.cool/example/mirror/diplay-releases/blob/main/a.apk",
+      "https://user@cnb.cool/example/mirror/diplay-releases/-/releases/download/v0.7.0/a.apk",
     ];
     for (const url of rejected) {
       const bad = {

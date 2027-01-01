@@ -10,7 +10,7 @@ const { values } = parseArgs({
   options: {
     app: { type: "string", default: "diplay" },
     platform: { type: "string", default: "android" },
-    channels: { type: "string", default: "stable,beta,alpha" },
+    channels: { type: "string", default: "stable" },
     repository: { type: "string" },
     token: { type: "string" },
     "tag-prefix": { type: "string", default: "v" },
@@ -31,7 +31,7 @@ Required environment:
 Options:
   --app <id>          Default: diplay
   --platform <name>   Default: android
-  --channels <list>   Default: stable,beta,alpha
+  --channels <list>   Default: stable
   --tag-prefix <text> Default: v (use installer-v for the installer app)
   --repository <r>    GitHub owner/repo
   --dry-run           Print what would be uploaded
