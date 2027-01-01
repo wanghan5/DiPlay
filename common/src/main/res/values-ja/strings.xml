@@ -255,7 +255,6 @@
     <string name="i2c_device_path_contains_u_0000">I2CデバイスのパスにU+0000が含まれています</string>
     <string name="i2c_device_path_is_required">I2Cデバイスのパスを指定してください</string>
     <string name="image_is_not_ready">画像を準備できていません</string>
-    <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">CarPlay画面で3本指で下にスワイプするとDiPlayの設定が開きます。</string>
     <string name="instrument_contrast">メーターのコントラスト</string>
     <string name="instrument_theme">メーターのテーマ</string>
     <string name="keep_bluetooth_and_wi_fi_on_your_iphone_pair_with_the_car">iPhoneのBluetoothとWi-Fiをオンにして車のBluetoothとペアリングし、ここでiPhoneを選んでください。求められたら「付近のデバイス」を許可します。</string>
@@ -672,12 +671,11 @@
     <string name="adb_cluster_routing">ADB経由でメーター地図を起動しています…</string>
     <string name="adb_cluster_routed">メーターで起動しました。iPhoneの地図を待っています</string>
     <string name="adb_cluster_route_failed">メーターでの起動に失敗。診断レポートを書き出してください。</string>
-    <string name="open_diplay_settings_hint">CarPlay画面で%1$d本指で下にスワイプするとクイックメニューを開けます。</string>
     <string name="carplay_controls">CarPlay操作</string>
-    <string name="settings_gesture_fingers">クイックメニュー · %1$d本指でスワイプ（タップして変更）</string>
-    <string name="settings_gesture_fingers_label">クイックメニュー · 下スワイプの指の本数</string>
+    <string name="settings_gesture_fingers">システムバー · %1$d本指で上スワイプ（タップで変更）</string>
+    <string name="settings_gesture_fingers_label">システムバー · 上スワイプの指の数</string>
     <string name="settings_gesture_fingers_option">%1$d本指</string>
-    <string name="settings_gesture_fingers_hint">車載端末がほかの操作に使わない指の本数を選んでください。BYDでは3本指の下スワイプでエアコンパネルが開きます。</string>
+    <string name="settings_gesture_fingers_hint">システムバーを一時表示するジェスチャーに、車載機が既に使っていない指の本数を選んでください。</string>
     <string name="auto_car_hotspot_title">車載ホットスポットを自動でオン</string>
     <string name="auto_car_hotspot_description">DiPlayの起動時に保存済みの車載ホットスポットを開始します。有効にするとADB経由で必要な権限を自動要求するため、車載画面の確認を許可してください。車両の起動と同時に開始するには「車の起動後に開く」を有効にしてください。ホットスポット名とパスワードは維持され、ホットスポットを自動でオフにすることはありません。</string>
     <string name="settings_car_hotspot_config_title">車のホットスポット情報を取り込み（実験的機能）</string>
@@ -859,7 +857,7 @@
     <string name="car_button_icon">アイコン</string>
     <string name="car_button_icon_custom">カスタムアイコン</string>
     <string name="car_button_name">名前</string>
-    <string name="car_button_description">このアイコンと名前がCarPlayのアプリ一覧に表示されます。タップするとクイック設定メニューが開きます。変更は次回CarPlay接続時から有効です。</string>
+    <string name="car_button_description">このアイコンと名前がCarPlayのアプリ一覧に表示されます。タップするとDiPlayの設定が開きます。変更は次回CarPlay接続時から有効です。</string>
     <string name="car_button_saved_next_connection">保存しました。新しいアイコンと名前は次回のCarPlay接続時に表示されます。</string>
     <string name="settings_car_brand_title">カーブランドバッジ</string>
     <string name="settings_car_brand_summary">CarPlay がアプリ一覧に表示する BYD シリーズのバッジを選択します。名前が既定値またはバッジ名の場合にのみ更新されます。バッジを選ぶとカスタム画像は置き換えられます。</string>
@@ -1000,8 +998,7 @@
     <string name="settings_discard_pending_message">解像度、フレームレート、接続などの変更がまだ保存されていません。「保存して再接続」を実行すると反映されます。</string>
     <string name="settings_discard_pending_confirm">破棄</string>
     <string name="settings_gesture_disabled">オフ</string>
-    <string name="settings_gesture_disabled_hint">下スワイプのショートカットは無効です。</string>
-    <string name="settings_gesture_disabled_action">クイックメニュー · スワイプ無効（タップして変更）</string>
+    <string name="settings_gesture_disabled_action">システムバー · 上スワイプ無効（タップで変更）</string>
     <string name="bt_suspend_delay">Bluetoothの一時停止までの時間</string>
     <string name="bt_suspend_delay_option">接続後%1$d秒</string>
     <string name="bt_suspend_during_carplay">CarPlay中は車のBluetoothを一時停止</string>
@@ -1108,7 +1105,7 @@
     <string name="settings_wifi_direct_scan_pause_description">Wi-Fi Directでは車が数秒ごとにWi-Fiネットワークを検索し、そのたびに音楽と映像が途切れます。オンにすると、CarPlayの実行中はDiPlayがこの検索を止めます。その間、車はスマートフォンのテザリングなど既知のネットワークにも自動では接続しません（車のWi-Fi設定から手動では接続できます）。自動で接続させたい場合はオフにしてください。次の接続から適用されます。</string>
     <string name="settings_car_hotspot_scan_pause_description">一部のヘッドユニットは車のホットスポットと並行して自身のWi-Fiクライアントをオンのままにし、定期的にネットワークを検索します。検索のたびに音楽が短く途切れます。オンにすると、そのようなユニットでのみ、CarPlayの動作中はDiPlayがこの検索を一時停止します。その間、車はスマートフォンのテザリングなどの既知のネットワークにも自動で接続しません。自動接続させるにはオフにしてください。次回の接続から有効になります。</string>
     <string name="temporary_system_bars">システムバーを5秒間だけ表示</string>
-    <string name="temporary_system_bars_description">有効にすると、設定メニューで指定した本数の指で上にスワイプすると、隠した車載端末のステータスバー・ナビゲーションバーを5秒間表示します。下スワイプは従来どおりDiPlay設定を開きます。端末側のジェスチャーと競合する場合はオフにしてください。機種によっては表示できません。</string>
+    <string name="temporary_system_bars_description">有効にすると、設定した本数の指で上にスワイプすると、隠した車載端末のステータスバー・ナビゲーションバーを5秒間表示します。端末側のジェスチャーと競合する場合はオフにしてください。機種によっては表示できません。</string>
     <string name="wheel_media_play_pause">ステアリングキーで再生・一時停止</string>
     <string name="wheel_media_play_pause_description">ステアリングやキーボードの空いているキーをCarPlayの再生・一時停止に割り当てます。CarPlay動作中に利用できます。バックグラウンドで使うにはステアリングキーサービスが必要です。通話中・切断中は車両本来の操作を優先します。車載端末が専有するキーは受信できない場合があります。</string>
     <string name="wheel_key_role_media_play_pause">再生／一時停止</string>

@@ -257,7 +257,6 @@
     <string name="i2c_device_path_contains_u_0000">I2C device path contains U+0000</string>
     <string name="i2c_device_path_is_required">I2C device path is required</string>
     <string name="image_is_not_ready">Image is not ready</string>
-    <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">In CarPlay, swipe down with three fingers to open DiPlay settings.</string>
     <string name="instrument_contrast">Instrument contrast</string>
     <string name="instrument_theme">Instrument theme</string>
     <string name="keep_bluetooth_and_wi_fi_on_your_iphone_pair_with_the_car">Keep Bluetooth and Wi-Fi on your iPhone. Pair with the car’s Bluetooth, then select your iPhone here. Allow Nearby devices when asked.</string>
@@ -674,12 +673,11 @@
     <string name="adb_cluster_routing">Launching cluster map through ADB…</string>
     <string name="adb_cluster_routed">Cluster task routed; waiting for iPhone map</string>
     <string name="adb_cluster_route_failed">Cluster launch failed; export diagnostics.</string>
-    <string name="open_diplay_settings_hint">In CarPlay, swipe down with %1$d fingers to open the quick menu.</string>
     <string name="carplay_controls">CarPlay controls</string>
-    <string name="settings_gesture_fingers">Quick menu · swipe with %1$d fingers (tap to change)</string>
-    <string name="settings_gesture_fingers_label">Quick menu · swipe-down fingers</string>
+    <string name="settings_gesture_fingers">System bars · swipe up with %1$d fingers (tap to change)</string>
+    <string name="settings_gesture_fingers_label">System bars · swipe-up fingers</string>
     <string name="settings_gesture_fingers_option">%1$d fingers</string>
-    <string name="settings_gesture_fingers_hint">Pick a finger count your head unit does not already use. BYD takes three-finger swipe-down for its air-conditioning panel.</string>
+    <string name="settings_gesture_fingers_hint">Pick a finger count your head unit does not already use for the temporary system bars gesture.</string>
     <string name="auto_car_hotspot_title">Automatically turn on the car hotspot</string>
     <string name="auto_car_hotspot_description">Starts the saved car hotspot when DiPlay opens. Turning this on automatically requests the required permissions through ADB; allow the prompt on the car screen. Enable “Open after the car starts” for boot startup. Keeps the hotspot name and password and never turns it off.</string>
     <string name="settings_car_hotspot_config_title">Import the car hotspot details (experimental)</string>
@@ -860,7 +858,7 @@
     <string name="car_button_icon">Icon</string>
     <string name="car_button_icon_custom">Custom icon</string>
     <string name="car_button_name">Name</string>
-    <string name="car_button_description">CarPlay shows this icon and name in its app list. Tap it to open the quick settings menu. Changes apply the next time CarPlay connects.</string>
+    <string name="car_button_description">CarPlay shows this icon and name in its app list. Tap it to open DiPlay settings. Changes apply the next time CarPlay connects.</string>
     <string name="car_button_saved_next_connection">Saved. CarPlay shows the new icon and name the next time it connects.</string>
     <string name="this_head_unit_has_no_image_picker">This head unit has no image picker.</string>
     <string name="settings_car_brand_title">Car brand badge</string>
@@ -1012,8 +1010,7 @@
     <string name="settings_discard_pending_message">Resolution, frame rate, connection and the other settings you just changed are not saved yet. Save and reconnect applies them.</string>
     <string name="settings_discard_pending_confirm">Discard</string>
     <string name="settings_gesture_disabled">Off</string>
-    <string name="settings_gesture_disabled_hint">Swipe-down shortcut is disabled.</string>
-    <string name="settings_gesture_disabled_action">Quick menu · swipe disabled (tap to change)</string>
+    <string name="settings_gesture_disabled_action">System bars · swipe-up disabled (tap to change)</string>
     <string name="bt_suspend_delay">Bluetooth pause delay</string>
     <string name="bt_suspend_delay_option">%1$d s after connecting</string>
     <string name="bt_suspend_during_carplay">Pause car Bluetooth during CarPlay</string>
@@ -1120,7 +1117,7 @@
     <string name="settings_wifi_direct_scan_pause_description">Over Wi-Fi Direct the car searches for Wi-Fi networks every few seconds, and each search makes music and video stutter. With this on, DiPlay pauses the search while CarPlay runs. The car then also does not join a known network, such as your phone\'s hotspot, by itself until CarPlay ends; you can still join one in the car\'s Wi-Fi settings. Turn it off to let the car join automatically. Applies at the next connection.</string>
     <string name="settings_car_hotspot_scan_pause_description">Some head units keep their own Wi-Fi client on beside the car hotspot and search for networks regularly; each search briefly cuts the music. With this on, DiPlay pauses that search while CarPlay runs, only on such units. The car then also does not join a known network, such as your phone\'s hotspot, by itself until CarPlay ends. Turn it off to let the car join automatically. Applies at the next connection.</string>
     <string name="temporary_system_bars">Temporary system bars (5 seconds)</string>
-    <string name="temporary_system_bars_description">Optional: swipe up with the configured settings gesture fingers to show hidden car status/navigation bars for five seconds; swipe down still opens DiPlay settings. Disable on head units with conflicting gestures. Some firmware may ignore the request.</string>
+    <string name="temporary_system_bars_description">Optional: swipe up with the configured system-bar fingers to show hidden car status/navigation bars for five seconds. Disable on head units with conflicting gestures. Some firmware may ignore the request.</string>
     <string name="wheel_media_play_pause">Play/pause key on the wheel</string>
     <string name="wheel_media_play_pause_description">Assign any available steering-wheel or keyboard key to toggle CarPlay music playback. Works while CarPlay runs, including in the background if the wheel-key service is enabled. During calls or when disconnected, the vehicle keeps the key. A key reserved by firmware may not reach DiPlay.</string>
     <string name="wheel_key_role_media_play_pause">Play/pause</string>

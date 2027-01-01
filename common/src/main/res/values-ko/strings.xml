@@ -257,7 +257,6 @@
     <string name="i2c_device_path_contains_u_0000">I2C 기기 경로에 U+0000이 포함되어 있습니다.</string>
     <string name="i2c_device_path_is_required">I2C 기기 경로가 필요합니다.</string>
     <string name="image_is_not_ready">이미지가 준비되지 않았습니다.</string>
-    <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">CarPlay에서 세 손가락으로 아래로 쓸어내려 DiPlay 설정을 여세요.</string>
     <string name="instrument_contrast">계기판 대비</string>
     <string name="instrument_theme">계기판 테마</string>
     <string name="keep_bluetooth_and_wi_fi_on_your_iphone_pair_with_the_car">iPhone에서 Bluetooth와 Wi-Fi를 켜 두세요. 차량 Bluetooth와 페어링한 다음 여기서 iPhone을 선택하세요. 메시지가 표시되면 주변 기기 권한을 허용하세요.</string>
@@ -669,12 +668,11 @@
     <string name="adb_cluster_routing">ADB를 통해 계기판 지도를 실행하는 중…</string>
     <string name="adb_cluster_routed">계기판 작업이 전달되었습니다. iPhone 지도를 기다리는 중</string>
     <string name="adb_cluster_route_failed">계기판 실행에 실패했습니다. 진단 정보를 내보내세요.</string>
-    <string name="open_diplay_settings_hint">CarPlay에서 손가락 %1$d개로 아래로 쓸어 빠른 메뉴를 여세요.</string>
     <string name="carplay_controls">CarPlay 제어</string>
-    <string name="settings_gesture_fingers">빠른 메뉴 · 손가락 %1$d개로 쓸기(눌러 변경)</string>
-    <string name="settings_gesture_fingers_label">빠른 메뉴 · 아래로 쓸 손가락 수</string>
+    <string name="settings_gesture_fingers">시스템 표시줄 · %1$d개 손가락으로 위로 스와이프(탭하여 변경)</string>
+    <string name="settings_gesture_fingers_label">시스템 표시줄 · 위로 스와이프할 손가락 수</string>
     <string name="settings_gesture_fingers_option">손가락 %1$d개</string>
-    <string name="settings_gesture_fingers_hint">헤드 유닛에서 이미 사용하지 않는 손가락 수를 선택하세요. BYD는 에어컨 패널에 세 손가락 아래로 쓸기를 사용합니다.</string>
+    <string name="settings_gesture_fingers_hint">임시 시스템 표시줄 제스처에 헤드 유닛이 이미 사용하지 않는 손가락 수를 선택하세요.</string>
     <string name="auto_car_hotspot_title">차량 핫스팟 자동 켜기</string>
     <string name="auto_car_hotspot_description">DiPlay를 열 때 저장된 차량 핫스팟을 시작합니다. 이 기능을 켜면 ADB를 통해 필요한 권한을 자동으로 요청합니다. 차량 화면에 표시되는 요청을 허용하세요. 부팅 시 시작하려면 ‘차량 시동 후 열기’를 활성화하세요. 핫스팟 이름과 비밀번호를 유지하며 핫스팟을 끄지 않습니다.</string>
     <string name="settings_car_hotspot_config_title">차량 핫스팟 정보 가져오기 (실험 기능)</string>
@@ -849,7 +847,7 @@
     <string name="car_button_icon">아이콘</string>
     <string name="car_button_icon_custom">사용자 지정 아이콘</string>
     <string name="car_button_name">이름</string>
-    <string name="car_button_description">CarPlay 앱 목록에 이 아이콘과 이름이 표시됩니다. 탭하면 빠른 설정 메뉴가 열립니다. 변경 사항은 다음 CarPlay 연결부터 적용됩니다.</string>
+    <string name="car_button_description">CarPlay 앱 목록에 이 아이콘과 이름이 표시됩니다. 탭하면 DiPlay 설정이 열립니다. 변경 사항은 다음 CarPlay 연결부터 적용됩니다.</string>
     <string name="car_button_saved_next_connection">저장했습니다. 다음 연결 때 CarPlay에 새 아이콘과 이름이 표시됩니다.</string>
     <string name="settings_car_brand_title">차량 브랜드 뱃지</string>
     <string name="settings_car_brand_summary">CarPlay 앱 목록에 표시되는 BYD 계열 뱃지를 선택합니다. 이름이 기본값 또는 뱃지 이름일 때만 함께 업데이트됩니다. 뱃지를 선택하면 사용자 지정 이미지가 교체됩니다.</string>
@@ -990,8 +988,7 @@
     <string name="settings_discard_pending_message">방금 변경한 해상도, 프레임률, 연결 및 기타 설정이 아직 저장되지 않았습니다. 저장하고 다시 연결해야 변경 사항이 적용됩니다.</string>
     <string name="settings_discard_pending_confirm">취소</string>
     <string name="settings_gesture_disabled">꺼짐</string>
-    <string name="settings_gesture_disabled_hint">아래로 스와이프하는 바로가기가 꺼져 있습니다.</string>
-    <string name="settings_gesture_disabled_action">빠른 메뉴 · 스와이프 꺼짐(탭하여 변경)</string>
+    <string name="settings_gesture_disabled_action">시스템 표시줄 · 위로 스와이프 꺼짐(탭하여 변경)</string>
     <string name="bt_suspend_delay">Bluetooth 일시중지 지연</string>
     <string name="bt_suspend_delay_option">연결 후 %1$d초</string>
     <string name="bt_suspend_during_carplay">CarPlay 중 차량 Bluetooth 일시중지</string>
@@ -1068,7 +1065,7 @@
     <string name="settings_wifi_direct_scan_pause_description">Wi-Fi Direct를 사용하면 차량이 몇 초마다 Wi-Fi 네트워크를 검색하며, 검색할 때마다 음악과 영상이 끊깁니다. 이 기능을 켜면 CarPlay가 실행되는 동안 DiPlay가 검색을 일시중지합니다. CarPlay가 끝날 때까지 차량은 휴대전화 핫스팟 같은 알려진 네트워크에도 자동으로 연결되지 않습니다. 차량 Wi-Fi 설정에서 직접 연결할 수 있습니다. 끄면 차량이 자동으로 연결됩니다. 다음 연결부터 적용됩니다.</string>
     <string name="settings_car_hotspot_scan_pause_description">일부 헤드 유닛은 차량 핫스팟과 함께 자체 Wi-Fi 클라이언트를 켜 둔 채 주기적으로 네트워크를 검색하며, 검색할 때마다 음악이 잠시 끊깁니다. 켜면 그런 유닛에서만 CarPlay가 실행되는 동안 DiPlay가 이 검색을 일시 중지합니다. 그동안 차량은 휴대폰 핫스팟 같은 알려진 네트워크에도 자동으로 연결하지 않습니다. 자동 연결을 원하면 끄세요. 다음 연결부터 적용됩니다.</string>
     <string name="temporary_system_bars">시스템 표시줄 임시 표시(5초)</string>
-    <string name="temporary_system_bars_description">선택 사항: 설정한 손가락 수로 위로 스와이프하면 숨겨진 차량 상태/탐색 표시줄을 5초 동안 표시합니다. 아래로 스와이프하면 계속 DiPlay 설정이 열립니다. 동작이 충돌하는 헤드 유닛에서는 비활성화하세요. 일부 펌웨어에서는 요청이 무시될 수 있습니다.</string>
+    <string name="temporary_system_bars_description">선택 사항: 설정한 시스템 표시줄 손가락 수로 위로 스와이프하면 숨겨진 차량 상태/탐색 표시줄을 5초 동안 표시합니다. 동작이 충돌하는 헤드 유닛에서는 비활성화하세요. 일부 펌웨어에서는 요청이 무시될 수 있습니다.</string>
     <string name="wheel_media_play_pause">핸들 재생/일시정지 키</string>
     <string name="wheel_media_play_pause_description">사용 가능한 핸들 또는 키보드 키를 지정해 CarPlay 음악 재생을 전환합니다. CarPlay 실행 중 작동하며, 핸들 키 서비스가 활성화되어 있으면 백그라운드에서도 작동합니다. 통화 중이거나 연결이 끊기면 차량이 해당 키를 계속 사용합니다. 펌웨어가 예약한 키는 DiPlay에 전달되지 않을 수 있습니다.</string>
     <string name="wheel_key_role_media_play_pause">재생/일시정지</string>
