@@ -2530,7 +2530,6 @@ open class CarPlayHostActivity : ComponentActivity() {
             stage.setTextColor(colors.text)
             instructions.setTextColor(colors.secondary)
             help.setTextColor(colors.secondary)
-            gestureHint.setTextColor(colors.secondary)
             val buttonPalette = DiPlayPalette.of(appNight)
             back.style(DiPlayButtonKind.PRIMARY, buttonPalette, overlay = false)
             retry.style(DiPlayButtonKind.SECONDARY, buttonPalette, overlay = false)
@@ -2592,8 +2591,6 @@ open class CarPlayHostActivity : ComponentActivity() {
                 button.textSize = size(17f, 18f)
                 button.layoutParams = button.layoutParams.apply { this.height = spacing(50f, 64f) }
             }
-            gestureHint.textSize = size(12.5f, 13f)
-            gestureHint.setPadding(0, spacing(10f, 20f), 0, 0)
         }
         viewport.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updatePreparationLayout()
@@ -7825,7 +7822,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     gestureTracking = false
                     if (deltaY > 0) {
                         // Swipe-down settings were replaced by the CarPlay car button.
-                        gestureSequenceActive = false
+                        // Keep swallowing the remaining pointers so a partial touch never reaches CarPlay.
                     } else {
                         // Keep swallowing remaining finger-up events. Forwarding a release
                         // without its matching press creates phantom taps inside CarPlay.
