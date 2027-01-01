@@ -37,7 +37,7 @@
 
 车机通过 `POST /api/v2/apps/diplay/android/stable/check` 检查更新。客户端按 versionCode 比较版本，下载前再次查询发布状态，校验 SHA-256 后由用户启动安装。未部署检查接口时不会回退到无安全检查的旧清单。
 
-公开下载页使用上游 `site/` 的 GitHub Pages fork；OTA 接口单独部署在 Cloudflare。本次迁移未引入桌面安装助手、原车应用替换包或研发探针项目。
+公开下载页使用上游 `site/` 的 fork，和 OTA 接口一起由 Cloudflare Pages 托管。本次迁移未引入桌面安装助手、原车应用替换包或研发探针项目。
 
 ## 实车验收
 

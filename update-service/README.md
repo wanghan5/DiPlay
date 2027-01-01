@@ -1,6 +1,6 @@
 # App Updates
 
-Generic app update manifest service for Cloudflare Pages Functions + Workers KV, located at `update-service/` in the DiPlay repository. One deployment serves every app; each app only owns its own keys under `apps/{appId}/{platform}/{channel}/`. Cloudflare hosts only the OTA API and a root redirect; the public download page is the static GitHub Pages site in `site/` at the repository root.
+Generic app update manifest service for Cloudflare Pages Functions + Workers KV, located at `update-service/` in the DiPlay repository. One deployment serves every app; each app only owns its own keys under `apps/{appId}/{platform}/{channel}/`. The same Cloudflare project also hosts the static download page from `site/` at the repository root. No GitHub Pages deployment is used.
 
 ## Layout
 
@@ -11,7 +11,7 @@ functions/apps/[[path]].ts                                     KV-backed APK/che
 public/404.html                                                static 404 override
 dist/                                                          generated Pages output
 schema/                                                        v1 manifest, response and feedback contracts
-scripts/build-site.mjs                                         build the OTA-only output and root redirect
+scripts/build-site.mjs                                         build the download page and assemble dist
 scripts/publish-update.mjs                                     generic publisher
 scripts/derived.mjs                                            rebuild releases-index/latest-all/latest-any read models
 scripts/kv-rest.mjs                                            Cloudflare KV REST client with 20 MiB chunking for large APKs
@@ -131,11 +131,11 @@ npm run deploy
 
 The generated `wrangler.json` contains only public configuration and resource bindings. No admin credentials are needed.
 
-The Cloudflare root redirects to the GitHub Pages download site; the manifest API stays under `/api/v1/...` on the API origin.
+The download page is served at `/`; the manifest API stays under `/api/v1/...` on the same origin.
 
 Use custom domains such as `upd.example.com` and `dl.example.com`. Do not use `*.pages.dev` for clients in mainland China. The APK download route is `/apps/...` on `ASSET_BASE_URL`.
 
-The public page is plain static HTML from `site/`, built and deployed by `.github/workflows/pages.yml`. It links to the fork's GitHub Releases and does not call the OTA API.
+The public page is plain static HTML from `site/`, deployed with the OTA API by `.github/workflows/deploy-update-site.yml`. Its build runs `scripts/build_site.py` to generate fork links and the version number, and `scripts/download_count.py` for the optional download count. It links to the fork's GitHub Releases and does not call the OTA API.
 
 Publishing a release uploads the APK, checksums and release snapshot, then the release workflow promotes it to the stable current version. Function or site code changes also require a deployment; `npm run deploy` is the manual path.
 
@@ -228,24 +228,22 @@ Remove `--dry-run` to write. `publishedAt` defaults to the source object's Last-
 
 The DiPlay repository uses `.github/workflows/release.yml`:
 
-- A tag push builds and verifies the signed APK, then stores it only as a short-lived GitHub Actions artifact. It does not write to KV or deploy the GitHub Pages site.
+- A tag push builds and verifies the signed APK, then stores it only as a short-lived GitHub Actions artifact. It does not write to KV or deploy the public page.
 - Only manually running the workflow (`workflow_dispatch`) uploads the APK and updates the release platform, always for the stable channel.
 - The workflow builds `:mobile:assembleRelease`, verifies the APK version matches the tag, rejects a `versionCode` that is not greater than the currently published one, uploads to KV and checks the public endpoint.
-- When `deploy_ota_service` is selected, it also installs `update-service` dependencies and deploys the Cloudflare OTA API. A deployment failure fails the workflow after the KV release is already live.
+- When `deploy_ota_service` is selected, it also installs `update-service` dependencies and deploys the Cloudflare page and OTA API. A deployment failure fails the workflow after the KV release is already live.
 
 After uploading and verifying the snapshot, the workflow runs `scripts/promote-release.mjs` to make it the stable current version. There is no management page and no candidate approval step. To roll back, run the same script with an older release key.
 
-### Deploy only the OTA API
+### Deploy only the page and OTA API
 
-Run the **Deploy DiPlay OTA API** workflow (`.github/workflows/deploy-update-site.yml`) from the Actions tab to deploy the Cloudflare project without building or publishing an APK. It runs the update-service tests and typecheck, then `npm --prefix update-service run deploy`, which uploads only the Functions and the root redirect page. It uses the `release` environment and requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (or legacy `R2_ACCOUNT_ID`) and `KV_NAMESPACE_ID`.
-
-The **Publish download site** workflow (`.github/workflows/pages.yml`) deploys `site/` to GitHub Pages and is separate from the OTA API.
+Run the **Deploy DiPlay site and OTA API** workflow (`.github/workflows/deploy-update-site.yml`) from the Actions tab to deploy the Cloudflare project without building or publishing an APK. It runs the update-service tests and typecheck, then `npm --prefix update-service run deploy`, which uploads the static page and the Functions. It uses the `release` environment and requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (or legacy `R2_ACCOUNT_ID`) and `KV_NAMESPACE_ID`.
 
 ### Release management setup
 
 The Pages Function uses the Workers KV namespace for release snapshots, delivery settings, feedback and APK chunks. There is no management page or admin API; releases are promoted by the release workflow or `scripts/promote-release.mjs`, and no admin secrets are configured.
 
-The public GitHub Pages site is static and lists the fork's releases; the app update endpoint `latest` applies the release delivery policy and accepts the client's `id` query parameter.
+The public page is static and lists the fork's releases; the app update endpoint `latest` applies the release delivery policy and accepts the client's `id` query parameter.
 
 Repository secrets:
 

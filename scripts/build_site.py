@@ -14,15 +14,12 @@ def property_value(name, default):
             return value.strip()
     return default
 
-# A fork publishes from its own GitHub repository. Derive the Pages URL and
-# release links from the repository instead of carrying upstream links.
+# A fork publishes from its own GitHub repository. Derive the site URL and
+# release links from the repository/deployment instead of carrying upstream links.
 REPO_SLUG = (os.environ.get('SITE_REPO_SLUG') or os.environ.get('GITHUB_REPOSITORY')
              or 'wanghan5/DiPlay')
-OWNER, _, NAME = REPO_SLUG.partition('/')
-BASE = os.environ.get('SITE_BASE_URL') or (
-    f'https://{OWNER}.github.io/' if NAME.lower() == f'{OWNER}.github.io'.lower()
-    else f'https://{OWNER}.github.io/{NAME}/'
-)
+BASE = (os.environ.get('SITE_BASE_URL') or os.environ.get('UPDATE_API_BASE')
+        or 'https://diplay.haomai.cc/')
 BASE = BASE.rstrip('/') + '/'
 REPO = (os.environ.get('SITE_REPO_URL') or f'https://github.com/{REPO_SLUG}').rstrip('/')
 VERSION = os.environ.get('SITE_VERSION') or property_value('diplayBaseVersion', '0.2.23')

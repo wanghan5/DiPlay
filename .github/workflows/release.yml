@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       deploy_ota_service:
-        description: Also deploy the OTA API (normally use its separate workflow)
+        description: Also deploy the site and OTA API (normally use its separate workflow)
         type: boolean
         default: false
 
@@ -523,7 +523,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Set up Node for the OTA API
+      - name: Set up Node for the site and OTA API
         if: inputs.deploy_ota_service
         uses: actions/setup-node@v4
         with:
@@ -531,7 +531,7 @@ jobs:
           cache: npm
           cache-dependency-path: update-service/package-lock.json
 
-      - name: Deploy the OTA API
+      - name: Deploy the site and OTA API
         if: inputs.deploy_ota_service
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -14,4 +14,4 @@ The verified DiLink 5.1 cluster profile optionally uses Android Usage Access to 
 
 DiPlay checks GitHub's public release list for updates once a day and shortly after it opens. The request carries DiPlay's version in its user agent and no other data, and GitHub sees the head unit's IP address. Nothing is downloaded or installed without your tap, and **About** turns the background check off. A downloaded update is verified against its published checksum; on Android 10 and later it is also copied to `Download/DiPlay`.
 
-The static website has no analytics script or account. GitHub Pages, GitHub and Telegram apply their own policies when you use those services.
+The static website has no analytics script or account. GitHub and Telegram apply their own policies when you use those services.

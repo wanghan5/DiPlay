@@ -16,4 +16,4 @@ Le profil vérifié du combiné DiLink 5.1 utilise éventuellement l’accès au
 
 DiPlay consulte la liste publique des versions de GitHub pour chercher des mises à jour une fois par jour et peu après son ouverture. La requête transporte la version de DiPlay dans son agent utilisateur et aucune autre donnée, et GitHub voit l’adresse IP de l’autoradio. Rien n’est téléchargé ni installé sans une action de votre part, et **À propos** permet de désactiver la vérification en arrière-plan. Une mise à jour téléchargée est vérifiée par rapport à sa somme de contrôle publiée ; sous Android 10 et versions ultérieures, elle est aussi copiée dans `Download/DiPlay`.
 
-Le site web statique n’a ni script d’analyse ni compte. GitHub Pages, GitHub et Telegram appliquent leurs propres politiques lorsque vous utilisez ces services.
+Le site web statique n’a ni script d’analyse ni compte. GitHub et Telegram appliquent leurs propres politiques lorsque vous utilisez ces services.
