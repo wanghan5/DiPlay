@@ -10,7 +10,6 @@
   "scripts": {
     "dev": "npm run build && wrangler pages dev dist",
     "build": "node scripts/build-site.mjs",
-    "site:dev": "npm --prefix site run dev",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "configure:pages": "node scripts/configure-pages.mjs",
