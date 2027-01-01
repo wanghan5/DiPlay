@@ -87,9 +87,21 @@ internal class WirelessConnectionProof<S : Any> {
         screen: MainScreenOutput,
     ): Boolean {
         if (this.generation != generation || this.session !== session) return false
-        observeScreen(generation, session, screen)
-        if (rendered || ((audioReceived || videoReceived) && !screenShown)) usable = true
+        if (hasMediaProof(generation, session, audioReceived, videoReceived, screen)) usable = true
         return usable
+    }
+
+    /** Unlike the Bluetooth keep-alive decision, a display deadline must recheck a late attachment. */
+    @Synchronized fun hasMediaProof(
+        generation: Int,
+        session: S,
+        audioReceived: Boolean,
+        videoReceived: Boolean,
+        screen: MainScreenOutput,
+    ): Boolean {
+        if (this.generation != generation || this.session !== session) return false
+        observeScreen(generation, session, screen)
+        return rendered || (!screenShown && (audioReceived || videoReceived))
     }
 
     @Synchronized fun end(generation: Int, session: S) {

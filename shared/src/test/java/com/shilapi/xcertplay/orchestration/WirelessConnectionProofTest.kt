@@ -7,6 +7,24 @@ import org.junit.Test
 
 class WirelessConnectionProofTest {
 
+    @Test fun windowlessStartNeedsRealMediaAndLateDisplayNeedsRendering() {
+        val session = Any()
+        val proof = WirelessConnectionProof<Any>()
+        val hidden = MainScreenOutput(false, 0)
+        proof.begin(1) { error("Received media is not a rendered frame") }
+        proof.activate(1, session)
+        proof.observeScreen(1, session, hidden)
+        assertFalse(proof.hasMediaProof(1, session, false, false, hidden))
+        assertFalse(proof.hasMediaProof(2, session, true, true, hidden))
+        assertTrue(proof.hasMediaProof(1, session, false, true, hidden))
+        assertTrue(proof.isUsable(1, session, true, false, hidden))
+        assertFalse(proof.hasMediaProof(1, session, true, true, MainScreenOutput(false, 1)))
+        val visible = MainScreenOutput(true, 2)
+        assertFalse(proof.hasMediaProof(1, session, true, true, visible))
+        proof.rendered(1, session)
+        assertTrue(proof.hasMediaProof(1, session, false, false, visible))
+    }
+
     @Test fun activeSessionEvidenceIsScopedToGenerationAndClearedOnEnd() {
         val session = Any()
         val proof = WirelessConnectionProof<Any>()

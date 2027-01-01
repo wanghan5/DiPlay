@@ -25,9 +25,7 @@ class CarBrandBadgePickerTest {
     @Test fun eachBadgeSendsItsPackagedIconToTheIphone() {
         val activity = Robolectric.buildActivity(CarPlayHostActivity::class.java).get()
         activity.setTheme(android.R.style.Theme_Material_NoActionBar)
-        fun defaultIconBytes(): ByteArray =
-            CarPlayHostActivity::class.java.getDeclaredMethod("defaultAirPlayIconBytes")
-                .apply { isAccessible = true }.invoke(activity) as ByteArray
+        fun defaultIconBytes() = ProjectionIcon.defaultBytes(activity)
         for (badge in CarBrandBadge.entries) {
             AirPlayPersistence.saveCarBrand(activity, badge.key)
             assertArrayEquals(

@@ -103,6 +103,7 @@ class UpdatePromptDialogTest {
     private fun messageOf(dialog: AlertDialog): String? = shadowOf(dialog).message?.toString()
 
     private fun release(tag: String) = UpdateRelease(
+        versionCode = if (tag == "v0.3.0") 30000000L else 29900000L,
         tagName = tag,
         apkName = "DiPlay-$tag.apk",
         apkUrl = "https://example.com/DiPlay-$tag.apk",
@@ -195,7 +196,7 @@ class UpdatePromptDialogTest {
         assertTrue(UpdateAvailability.shouldPrompt(context, release("v0.2.99")))
     }
 
-    /** Download is an answer: it opens About and starts the one download there, which asks GitHub first. */
+    /** Download is an answer: it opens About and starts the one download there, which asks the update service first. */
     @Test fun downloadOpensAboutAndStartsTheDownloadThere() {
         UpdateAvailability.save(context, release("v0.2.99"))
         val activity = openHome().get()
@@ -213,7 +214,7 @@ class UpdatePromptDialogTest {
         assertEquals("settings", ReflectionHelpers.getField<String>(activity, "page"))
         assertEquals("ABOUT", ReflectionHelpers.getField<Any>(activity, "settingsCategory").toString())
         // Never the saved address: the newest release is looked up at its source.
-        assertEquals(setOf("api.github.com"), asked.toSet())
+        assertEquals(setOf(java.net.URI(com.shilapi.xcertplay.host.BuildConfig.UPDATE_API_BASE_URL).host), asked.toSet())
         assertEquals("FAILED", ReflectionHelpers.getField<Any>(activity, "updateStage").toString())
     }
 

@@ -31,7 +31,7 @@ class UpdateHomeAvailabilityTest {
         UpdateAvailability.save(application, release)
         val controller = Robolectric.buildActivity(DiPlayActivity::class.java).setup()
         val activity = controller.get()
-        val text = activity.getString(R.string.update_available_home)
+        val text = activity.getString(R.string.update_available_home, release.tagName)
         val update = descendants(activity.window.decorView).filterIsInstance<TextView>()
             .single { it.text == text }
 
@@ -42,7 +42,7 @@ class UpdateHomeAvailabilityTest {
 
         assertEquals(SettingsCategory.ABOUT, ReflectionHelpers.getField<SettingsCategory>(activity, "settingsCategory"))
         assertTrue(descendants(activity.window.decorView).filterIsInstance<TextView>().any {
-            it.text == activity.getString(R.string.update_download)
+            it.text == activity.getString(R.string.update_download, release.tagName)
         })
         controller.pause().stop().destroy()
     }
@@ -54,7 +54,7 @@ class UpdateHomeAvailabilityTest {
         val controller = Robolectric.buildActivity(DiPlayActivity::class.java).setup()
         val activity = controller.get()
         val update = descendants(activity.window.decorView).filterIsInstance<TextView>().single {
-            it.text == activity.getString(R.string.update_available_home)
+            it.text == activity.getString(R.string.update_available_home, release.tagName)
         }
 
         assertTrue(update.minHeight >= (48 * activity.resources.displayMetrics.density).toInt())
@@ -65,7 +65,7 @@ class UpdateHomeAvailabilityTest {
     @Test fun anUpdateFoundWhileDiPlayWasInTheBackgroundShowsWhenHomeReturns() {
         val controller = Robolectric.buildActivity(DiPlayActivity::class.java).setup()
         val activity = controller.get()
-        val text = activity.getString(R.string.update_available_home)
+        val text = activity.getString(R.string.update_available_home, release().tagName)
         fun shown() = descendants(activity.window.decorView).filterIsInstance<TextView>().any { it.text == text }
         assertFalse(shown())
 
@@ -80,6 +80,7 @@ class UpdateHomeAvailabilityTest {
 
     private fun release() = UpdateRelease(
         tagName = "v99.0.0",
+        versionCode = 99L,
         apkName = "DiPlay.apk",
         apkUrl = "https://example.com/DiPlay.apk",
         checksumsUrl = "https://example.com/SHA256SUMS.txt",

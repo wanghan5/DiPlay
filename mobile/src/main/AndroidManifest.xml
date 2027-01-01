@@ -25,8 +25,17 @@
 
         <receiver
             android:name="com.shilapi.xcertplay.BootReceiver"
+            android:directBootAware="true"
             android:enabled="true"
-            tools:replace="android:enabled" />
+            android:exported="false"
+            tools:replace="android:enabled">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="jp.pioneer.ceam.EXTEND_ACTION_SUSPEND" />
+                <action android:name="jp.pioneer.ceam.EXTEND_ACTION_RESUME" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name="com.shilapi.xcertplay.PhoneBluetoothReceiver"

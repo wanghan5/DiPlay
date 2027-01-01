@@ -15,7 +15,7 @@ class PhoneBluetoothReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != BluetoothDevice.ACTION_ACL_CONNECTED ||
             !DiPlayPreferences.connectOnPhoneBluetooth(context) ||
-            CarPlayBackgroundSession.hasSession()) return
+            CarPlayBackgroundSession.hasProjection()) return
         val selected = DiPlayPreferences.phoneAddress(context) ?: return
         if (Build.VERSION.SDK_INT >= 31 &&
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
@@ -40,6 +40,7 @@ class PhoneBluetoothReceiver : BroadcastReceiver() {
         prefs.edit().putLong("last_launch_elapsed", now)
             .putString("launch_process", deduplicationProcess).commit()
         PhoneWakeDiagnostics.record(context, "matched")
+        CamryWirelessStartup.request(context, CamryWirelessStartup.Trigger.PHONE)
         val launch = Intent(context, DiPlayActivity::class.java).apply {
             putExtra(EXTRA_AUTO_CONNECT, launchToken)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

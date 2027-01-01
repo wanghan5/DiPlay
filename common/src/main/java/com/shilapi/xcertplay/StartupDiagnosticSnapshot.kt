@@ -6,10 +6,20 @@ import android.content.Context
 internal object StartupDiagnosticSnapshot {
     private const val PREFS = "diplay_startup_diagnostics"
 
+    private fun bootId(): String? = runCatching {
+        java.io.File("/proc/sys/kernel/random/boot_id").readText().trim().takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
+    fun receivedThisBoot(context: Context): Boolean {
+        val current = bootId() ?: return false
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("receivedBootId", null) == current
+    }
+
     fun received(context: Context, launchEnabled: Boolean) {
         runCatching {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putLong("receivedAt", System.currentTimeMillis())
+                .putString("receivedBootId", bootId())
                 .putBoolean("launchEnabled", launchEnabled)
                 .putString("launchResult", if (launchEnabled) "pending" else "disabled")
                 .remove("failureClass").apply()
@@ -25,10 +35,16 @@ internal object StartupDiagnosticSnapshot {
         }
     }
 
+    fun background(context: Context, stage: String) {
+        android.util.Log.i("DiPlay-Session", "wireless stage=$stage")
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putLong("backgroundAt", System.currentTimeMillis()).putString("backgroundStage", stage).apply()
+    }
+
     fun report(context: Context): String = runCatching {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val receivedAt = prefs.getLong("receivedAt", 0)
-        if (receivedAt == 0L) {
+        val boot = if (receivedAt == 0L) {
             "Boot diagnostics received=false; no boot delivery has been recorded by this version."
         } else {
             "Boot diagnostics received=true receivedAtEpochMs=$receivedAt " +
@@ -37,5 +53,7 @@ internal object StartupDiagnosticSnapshot {
                 "failureClass=${prefs.getString("failureClass", "none") ?: "none"}; " +
                 "startActivity-returned does not prove the OEM displayed the app."
         }
+        val stage = prefs.getString("backgroundStage", null)
+        if (stage == null) boot else "$boot Background wireless=$stage atEpochMs=${prefs.getLong("backgroundAt", 0)}"
     }.getOrDefault("Boot diagnostics unavailable.")
 }

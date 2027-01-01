@@ -1,21 +1,22 @@
 plugins {
     id 'com.android.library'
 }
+
 android {
     namespace = 'com.shilapi.xcertplay.shared'
     compileSdk = 37
 
     defaultConfig {
-        minSdk = 24
-        consumerProguardFiles 'ambient-consumer-rules.pro'
+        minSdk = 23
+        consumerProguardFiles 'ambient-consumer-rules.pro', 'wireless-consumer-rules.pro'
 
         ndk {
-            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64'
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
         }
 
         externalNativeBuild {
             ndkBuild {
-                arguments 'APP_PLATFORM=android-24'
+                arguments 'APP_PLATFORM=android-23'
             }
         }
 
@@ -32,11 +33,15 @@ android {
         aidl true
     }
     compileOptions {
+        coreLibraryDesugaringEnabled true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
 }
 dependencies {
+    implementation project(':pioneer-adapter')
+    coreLibraryDesugaring libs.desugar.jdk.libs
+    api libs.android.retrofuture
     implementation libs.androidx.app
     implementation libs.bouncycastle
     implementation libs.jmdns

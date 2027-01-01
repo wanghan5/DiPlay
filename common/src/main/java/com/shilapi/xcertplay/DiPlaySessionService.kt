@@ -21,10 +21,25 @@ class DiPlaySessionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            CamryWirelessStartup.cancel("disconnect")
             CarPlayBackgroundSession.stop()
             stopSelf()
             return START_NOT_STICKY
         }
+        val background = intent?.action == CamryWirelessStartup.ACTION
+        try {
+            promote(background && !CarPlayBackgroundSession.hasHost())
+        } catch (failure: RuntimeException) {
+            if (!background) throw failure
+            CamryWirelessStartup.rejected(this, failure)
+            if (!CarPlayBackgroundSession.hasSession()) stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (background) CamryWirelessStartup.begin(this, requireNotNull(intent), startId)
+        return START_NOT_STICKY
+    }
+
+    private fun promote(background: Boolean) {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.session_notification_channel), NotificationManager.IMPORTANCE_LOW))
@@ -44,24 +59,30 @@ class DiPlaySessionService : Service() {
             .addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stop).build()).build()
         if (Build.VERSION.SDK_INT >= 29) {
             var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-            if (Build.VERSION.SDK_INT >= 30 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            if (!background && Build.VERSION.SDK_INT >= 30 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                 types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             }
             // Without it Android stops location updates while another car app (the reversing camera,
             // the car's own map) covers CarPlay, and the iPhone gets no position until DiPlay is back.
-            if (AirPlayPersistence.loadLocationReportingEnabled(this) &&
+            if (!background && AirPlayPersistence.loadLocationReportingEnabled(this) &&
                 checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                 types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             }
             startForeground(1, notification, types)
         } else startForeground(1, notification)
-        return START_NOT_STICKY
     }
+
+    override fun onDestroy() {
+        CamryWirelessStartup.cancel("service_destroyed")
+        super.onDestroy()
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         // BYD's recents force-stops the package ~10 ms after removing the task: end guidance first.
         com.shilapi.xcertplay.hud.BydNavigationOutputs.endNow()
         // And give back the car's Bluetooth music setting, which otherwise waits 20 s after the session.
         com.shilapi.xcertplay.hud.CarMusicLinkDrop.restoreNow(this)
+        CamryWirelessStartup.cancel("task_removed")
         CarPlayBackgroundSession.stop()
         stopSelf()
     }
