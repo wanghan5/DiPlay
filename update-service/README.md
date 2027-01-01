@@ -72,7 +72,7 @@ Both use the manifest `versionName` (falling back to `version` when no display n
 
 ## Initial setup
 
-See [自建站点配置与首次发布](../docs/CAMRY_SELF_HOSTING.md). Use Node.js 22.22+ (24 recommended). Set `PAGES_PROJECT`, `UPDATE_API_BASE`, `ASSET_BASE_URL` (optional, defaults to `UPDATE_API_BASE`) and `KV_NAMESPACE_ID` for the target account. The generated `wrangler.json` binds the single KV namespace as `META`, `RELEASE_ASSETS` and `RATE_KV`; large APKs are split into 20 MiB KV chunks and streamed back as one response.
+See [自建站点配置与首次发布](../docs/CAMRY_SELF_HOSTING.md). Use Node.js 22.22+ (24 recommended). Set `PAGES_PROJECT`, `UPDATE_API_BASE`, `ASSET_BASE_URL` (optional, defaults to `UPDATE_API_BASE`) and `KV_NAMESPACE_ID` for the target account. The generated `wrangler.json` binds the single KV namespace as `META` and `RELEASE_ASSETS`; large APKs are split into 20 MiB KV chunks and streamed back as one response.
 
 ```sh
 npm ci
@@ -134,11 +134,11 @@ record the verified URLs in the snapshot manifest:
   "...": "...",
   "mirrors": [{
     "type": "cnb-release",
-    "repo": "sziit-coding/mgulu/diplay-releases",
+    "repo": "your-org/diplay-releases",
     "tag": "v0.7.0",
     "assetName": "diplay-camry-a-0.7.0.apk",
-    "url": "https://cnb.cool/sziit-coding/mgulu/diplay-releases/-/releases/download/v0.7.0/diplay-camry-a-0.7.0.apk",
-    "checksumsUrl": "https://cnb.cool/sziit-coding/mgulu/diplay-releases/-/releases/download/v0.7.0/SHA256SUMS.txt"
+    "url": "https://cnb.cool/your-org/diplay-releases/-/releases/download/v0.7.0/diplay-camry-a-0.7.0.apk",
+    "checksumsUrl": "https://cnb.cool/your-org/diplay-releases/-/releases/download/v0.7.0/SHA256SUMS.txt"
   }]
 }]
 ```

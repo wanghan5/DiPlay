@@ -34,7 +34,6 @@ const config = {
   kv_namespaces: [
     { binding: 'META', id: namespaceId },
     { binding: 'RELEASE_ASSETS', id: namespaceId },
-    { binding: 'RATE_KV', id: namespaceId },
   ],
 };
 writeFileSync(new URL('../wrangler.json', import.meta.url), JSON.stringify(config, null, 2) + '\n');

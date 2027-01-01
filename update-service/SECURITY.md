@@ -39,7 +39,7 @@ Plan notes (current zone is on the Free plan):
 Token permissions: Zone → WAF → Edit and Zone → Cache Settings → Edit (permission
 groups are named "WAF" and "Cache Settings"; there is no separate "Cache Rules"
 entry in the token editor), plus Zone → Zone → Read. The token must be scoped to
-`mgulu.com`.
+`diplay.haomai.cc`.
 
 Manual console steps that cannot be scripted:
 
@@ -86,16 +86,16 @@ git-ignored.
 
 ```sh
 # Public caching headers.
-curl -sI https://diplay.mgulu.com/api/v1/apps/diplay/android/stable/public-latest | grep -iE 'cache-control|etag'
-curl -sI https://diplay.mgulu.com/api/v1/install-kits/camry-a/stable/latest | grep -i cache-control
+curl -sI https://diplay.haomai.cc/api/v1/apps/diplay/android/stable/public-latest | grep -iE 'cache-control|etag'
+curl -sI https://diplay.haomai.cc/api/v1/install-kits/camry-a/stable/latest | grep -i cache-control
 
 # Input validation.
-curl -s 'https://diplay.mgulu.com/api/v1/apps/diplay/android/stable/latest?id=bad%20id'   # invalid_client_id
-curl -s 'https://diplay.mgulu.com/api/v1/apps/diplay/android/stable/latest?arch=arm64,x86' # invalid_arch
+curl -s 'https://diplay.haomai.cc/api/v1/apps/diplay/android/stable/latest?id=bad%20id'   # invalid_client_id
+curl -s 'https://diplay.haomai.cc/api/v1/apps/diplay/android/stable/latest?arch=arm64,x86' # invalid_arch
 
 # There is no management surface.
-curl -s -o /dev/null -w "%{http_code}\n" https://diplay.mgulu.com/admin/          # 404
-curl -s -o /dev/null -w "%{http_code}\n" https://diplay.mgulu.com/api/v1/admin/   # 404
+curl -s -o /dev/null -w "%{http_code}\n" https://diplay.haomai.cc/admin/          # 404
+curl -s -o /dev/null -w "%{http_code}\n" https://diplay.haomai.cc/api/v1/admin/   # 404
 
 # Derived objects live in KV; check them via a publish or promotion.
 

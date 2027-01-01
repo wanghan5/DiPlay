@@ -67,7 +67,6 @@ export interface Env {
   ASSET_BASE_URL: string;
   /** `origin-only` disables artifact mirrors; anything else serves them first. */
   ASSET_MIRROR_MODE?: string;
-  RATE_KV?: KVNamespace;
 }
 
 interface JsonOptions {
