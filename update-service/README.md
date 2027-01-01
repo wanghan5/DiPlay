@@ -208,7 +208,6 @@ Repository secrets:
 | `DIPLAY_CERTIFICATE_P7B_BASE64` | Runtime CarPlay certificate |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account (legacy `R2_ACCOUNT_ID` still accepted) |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare Pages deployment + KV writes (Pages Edit, Workers KV Storage Edit) |
-| `BAIDU_PUSH_TOKEN` | Optional; Baidu 普通收录 API token for automatic URL push |
 | `CNB_RELEASE_TOKEN` | Optional CNB access token with `repo-release:rw` for the release mirror repository |
 
 Repository variables:
