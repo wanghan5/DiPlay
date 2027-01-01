@@ -57,7 +57,7 @@ Manual console steps that cannot be scripted:
 - `/api/v1/apps/.../latest` validates `id` (≤64 chars, `[A-Za-z0-9_-]`) and `arch`
   (`[a-z0-9_-]{1,32}`); malformed values return 400 before any storage read.
 - There are no `/admin`, `/api/v1/admin/*` or login routes. Only the public update,
-  download, release-history and installer endpoints are deployed.
+  download, release-history, installer and anonymous feedback upload endpoints are deployed.
 
 ## Layer 3 — Derived read models
 

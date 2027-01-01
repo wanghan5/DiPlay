@@ -6,10 +6,11 @@ Generic app update manifest service for Cloudflare Pages Functions + Workers KV,
 
 ```
 functions/api/v1/apps/[appId]/[platform]/[channel]/latest.ts   read-only manifest API
+functions/api/v1/apps/[appId]/feedback.ts                      unauthenticated feedback upload
 functions/apps/[[path]].ts                                     KV-backed APK/checksum download route
 public/404.html                                                static 404 override
 dist/                                                          generated Pages output
-schema/                                                        v1 manifest and response contracts
+schema/                                                        v1 manifest, response and feedback contracts
 scripts/build-site.mjs                                         build the download page and assemble dist
 scripts/publish-update.mjs                                     generic publisher
 scripts/derived.mjs                                            rebuild releases-index/latest-all/latest-any read models
@@ -32,7 +33,10 @@ GET /api/v1/apps/{appId}/{platform}/{channel}/latest?arch=arm64-v8a
 GET /api/v1/apps/{appId}/{platform}/{channel}/public-latest
 GET /api/v1/apps/{appId}/{platform}/{channel}/releases
 GET /api/v1/install-kits/{kitId}/{channel}/latest
+POST /api/v1/apps/{appId}/feedback
 ```
+
+The feedback endpoint accepts multipart `meta` + `bundle` and stores them under `feedback/{appId}/` in the same Workers KV namespace (`META`). `RATE_KV` is the optional per-IP limiter binding.
 
 The `install-kits` endpoint serves the payload for the DiPlay 装车助手 (installer) app. Its static parts — the device profile and the uninstall notice — are authored in `functions/_shared/install-kits.ts`. It is a single-app kit: DiPlay is the only app listed, and the 爱趣听 and 微信 replacement packages are no longer part of an install. The DiPlay entry is resolved at request time from the published stable release, so the installer always gets the current DiPlay build without republishing the kit. If no DiPlay release is available it returns `503 {"error":"diplay_release_unavailable"}`; an unknown `kitId` returns `404`. Public kit responses are cached for 60 seconds.
 
@@ -72,7 +76,7 @@ Both use the manifest `versionName` (falling back to `version` when no display n
 
 ## Initial setup
 
-See [自建站点配置与首次发布](../docs/CAMRY_SELF_HOSTING.md). Use Node.js 22.22+ (24 recommended). Set `PAGES_PROJECT`, `UPDATE_API_BASE`, `ASSET_BASE_URL` (optional, defaults to `UPDATE_API_BASE`) and `KV_NAMESPACE_ID` for the target account. The generated `wrangler.json` binds the single KV namespace as `META` and `RELEASE_ASSETS`; large APKs are split into 20 MiB KV chunks and streamed back as one response.
+See [自建站点配置与首次发布](../docs/CAMRY_SELF_HOSTING.md). Use Node.js 22.22+ (24 recommended). Set `PAGES_PROJECT`, `UPDATE_API_BASE`, `ASSET_BASE_URL` (optional, defaults to `UPDATE_API_BASE`) and `KV_NAMESPACE_ID` for the target account. The generated `wrangler.json` binds the single KV namespace as `META`, `RELEASE_ASSETS` and `RATE_KV`; large APKs are split into 20 MiB KV chunks and streamed back as one response.
 
 ```sh
 npm ci
