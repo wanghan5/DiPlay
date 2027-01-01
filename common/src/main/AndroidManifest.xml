@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Feedback chooses an upload route without binding the CarPlay process. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Optional, user-authorized startup of the car's own hotspot. -->
@@ -84,23 +83,6 @@
             android:theme="@style/Theme.Xcertplay">
 
         </activity>
-        <activity
-            android:name="com.shilapi.xcertplay.feedback.FeedbackActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:windowSoftInputMode="adjustPan|stateAlwaysHidden"
-            android:theme="@style/Theme.Xcertplay" />
-        <activity
-            android:name="com.shilapi.xcertplay.feedback.FeedbackDescriptionActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:windowSoftInputMode="adjustResize|stateVisible"
-            android:theme="@style/Theme.Xcertplay" />
-        <activity
-            android:name="com.shilapi.xcertplay.feedback.FeedbackRecordsActivity"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:theme="@style/Theme.Xcertplay" />
         <service android:name="com.shilapi.xcertplay.DiPlaySessionService"
             android:exported="false" android:foregroundServiceType="connectedDevice|microphone|location" />
 

@@ -4,7 +4,7 @@ import android.content.Context
 import com.shilapi.xcertplay.pioneer.PioneerDiagnosticReader
 import org.json.JSONObject
 
-/** Same bounded, structured HUD evidence for local exports and anonymous feedback. */
+/** Same bounded, structured HUD evidence for local diagnostic exports. */
 internal object HudDiagnosticCollection {
     fun appendState(app: Context, archive: DiagnosticArchive) {
         archive.json("hud/state.json") {

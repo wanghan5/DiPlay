@@ -7,11 +7,11 @@
 | 模块 | 责任 |
 | --- | --- |
 | `mobile` | Android 6 起的 ARM 应用、版本、签名和认证资产打包 |
-| `common` | 设置与启动、投屏生命周期、诊断反馈、更新状态和用户确认安装 |
+| `common` | 设置与启动、投屏生命周期、诊断、更新状态和用户确认安装 |
 | `shared` | 通用 CarPlay、iAP2、USB、网络和媒体会话，按当前连接选择车机适配 |
 | `pioneer-adapter` | 先锋车型判断、系统服务、原生传输和车机能力 |
 | `pioneer-ceam-stubs` | 编译期车机 API 声明 |
-| `update-service` | Cloudflare 上的 OTA 接口、版本检查、KV 下载和反馈接收 |
+| `update-service` | Cloudflare 上的 OTA 接口、版本检查和 KV 下载 |
 
 车型模式由 `CamryAdaptation` 管理。设置中可选择自动识别、强制开启或关闭。切换后重新连接以应用新的会话配置。车机模式下 USB 充电默认 1.5 A，画面宽度默认 250 mm。已保存的用户选择优先。原车应用管理由车主手动操作，启动不自动停用电子手册。
 

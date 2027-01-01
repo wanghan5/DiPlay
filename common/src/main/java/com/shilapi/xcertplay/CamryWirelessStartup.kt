@@ -37,7 +37,7 @@ internal object CamryWirelessStartup {
     private const val WINDOW_GRACE_MS = 1_500L
 
     internal fun eligible(context: Context, trigger: Trigger): Boolean {
-        if (!CamryAdaptation.enabled(context) || !Disclaimer.acceptedForCurrentVersion(context) ||
+        if (!CamryAdaptation.enabled(context) ||
             PioneerDebugUpdateGuard.isBusy() || CarPlayBackgroundSession.hasProjection() ||
             DiPlayPreferences.phoneAddress(context).isNullOrBlank() || DiPlayPreferences.askWhichIphone(context) ||
             AirPlayPersistence.loadMfiTarget(context) == MfiTarget.USB_CH341) return false

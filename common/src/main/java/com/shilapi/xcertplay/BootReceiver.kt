@@ -96,7 +96,7 @@ class BootReceiver : BroadcastReceiver() {
             }
         }
         // BOOT_COMPLETED and resume are authoritative even on ROMs hiding SystemProperties.
-        if (wireless && Disclaimer.acceptedForCurrentVersion(context)) {
+        if (wireless) {
             PioneerBootApFrequency.prepare(context, event)
             bootHotspotAuthorizedUntil = now + BOOT_HOTSPOT_WINDOW_MS
             CamryWirelessStartup.request(context, CamryWirelessStartup.Trigger.BOOT)
