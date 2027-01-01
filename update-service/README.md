@@ -6,11 +6,10 @@ Generic app update manifest service for Cloudflare Pages Functions + Workers KV,
 
 ```
 functions/api/v1/apps/[appId]/[platform]/[channel]/latest.ts   read-only manifest API
-functions/api/v1/apps/[appId]/feedback.ts                      unauthenticated feedback upload
 functions/apps/[[path]].ts                                     KV-backed APK/checksum download route
 public/404.html                                                static 404 override
 dist/                                                          generated Pages output
-schema/                                                        v1 manifest, response and feedback contracts
+schema/                                                        v1 manifest and response contracts
 scripts/build-site.mjs                                         build the download page and assemble dist
 scripts/publish-update.mjs                                     generic publisher
 scripts/derived.mjs                                            rebuild releases-index/latest-all/latest-any read models
@@ -33,7 +32,6 @@ GET /api/v1/apps/{appId}/{platform}/{channel}/latest?arch=arm64-v8a
 GET /api/v1/apps/{appId}/{platform}/{channel}/public-latest
 GET /api/v1/apps/{appId}/{platform}/{channel}/releases
 GET /api/v1/install-kits/{kitId}/{channel}/latest
-POST /api/v1/apps/{appId}/feedback                                 (unauthenticated)
 ```
 
 The `install-kits` endpoint serves the payload for the DiPlay 装车助手 (installer) app. Its static parts — the device profile and the uninstall notice — are authored in `functions/_shared/install-kits.ts`. It is a single-app kit: DiPlay is the only app listed, and the 爱趣听 and 微信 replacement packages are no longer part of an install. The DiPlay entry is resolved at request time from the published stable release, so the installer always gets the current DiPlay build without republishing the kit. If no DiPlay release is available it returns `503 {"error":"diplay_release_unavailable"}`; an unknown `kitId` returns `404`. Public kit responses are cached for 60 seconds.
@@ -71,53 +69,6 @@ apps/{appId}/{platform}/{channel}/releases/{versionName}.json
 ```
 
 Both use the manifest `versionName` (falling back to `version` when no display name is supplied), so builds that share an app version but differ in display name keep separate assets and history entries.
-
-## User feedback
-
-DiPlay can upload a diagnostic bundle without signing in from Settings → Diagnostics → 一键反馈 (and from the CarPlay connection-failure panel). The client builds a trimmed, redacted zip and posts multipart form-data:
-
-```
-POST /api/v1/apps/diplay/feedback
-Content-Type: multipart/form-data
-
-meta    JSON, schemaVersion=1, 32-hex feedback id, category, required description,
-        optional 10-character clientId, entry, app/device/session, bundleBytes, bundleSha256
-bundle  application/zip, ≤5MB
-```
-
-The server validates the request before writing anything:
-
-| Check | Limit | Response |
-| --- | --- | --- |
-| request body | 6MB | `413 request_too_large` |
-| bundle size | 5MB | `413 bundle_too_large` |
-| description | 1–2000 non-whitespace characters when `clientId` is present; legacy clients without it may send empty descriptions | `422 invalid_meta` / `422 description_too_long` |
-| client ID | optional `^[A-Za-z0-9_-]{10}$` | `422 invalid_meta` |
-| feedback id | `^[0-9a-f]{32}$` | `422 invalid_meta` |
-| category | `connection display audio navigation vehicle other` | `422 invalid_meta` |
-| bundle SHA-256 / bytes | must match `meta` | `422 bundle_sha256_mismatch` / `bundle_size_mismatch` |
-| zip entries | ≤64 entries, ≤20MB expanded, no `.`/`..`/absolute/backslash paths | `422` |
-| required entries | `feedback.json`, `report.txt` (UTF-8 text), `manifest.json` | `422 missing_*` |
-| `feedback.json` identity | id, category and app version agree with `meta` | `422 bundle_meta_mismatch` |
-| per-IP rate limit | 5 per hour, 20 per day | `429 rate_limited` + `Retry-After` |
-
-Only `feedback.json`, `report.txt` and `manifest.json` are decompressed; logs are never expanded on the server. A valid upload returns `201 {"ok":true,"id":"…","receivedAt":…}`. Re-posting the same feedback id returns `200` with `duplicate: true` and never overwrites the archived bundle.
-
-Feedback requires no account or contact details. Current DiPlay clients include their stable 10-character installation ID in the bundle and index so reports from the same installation can be correlated. Older clients omit this field. Phone names and IP addresses are not included in feedback metadata. The client address is only used as a hashed, short-TTL counter key in `RATE_KV`. Feedback data is private and stays in the KV namespace under the `feedback/` prefix; there is no web management page. The contract lives in `schema/feedback-v1.schema.json`.
-
-### Storage and retention
-
-Archives share the private `META` bucket, scoped per app:
-
-```
-feedback/{appId}/objects/{id}/bundle.zip          uploaded zip
-feedback/{appId}/index/{descendingTs}-{id}.json   index + report.txt preview (≤64KB)
-feedback/{appId}/by-id/{id}.json                  pointer from id to index/bundle
-```
-
-The index key embeds a descending millisecond timestamp (`9999999999999 - receivedAt`, zero-padded), so an ascending KV listing is newest first. Index objects include the received time, category, full description, app/device/session summary, bundle size and SHA-256, and the preview plus `previewTruncated`.
-
-Retention is 90 days: Workers KV has no lifecycle rules, so remove the `feedback/` prefix with a scheduled script if you need that limit. Removing a report means deleting its zip, index and pointer keys with the KV tooling.
 
 ## Initial setup
 
@@ -164,7 +115,7 @@ node scripts/publish-update.mjs \
 
 Every release workflow uploads the APK, `SHA256SUMS.txt` and `release.json` (the stored snapshot) to a GitHub Release as a permanent backup: tag `v<version>` for DiPlay and `installer-v<version>` for the installer. After the upload, `scripts/prune-kv.mjs` checks the total APK bytes in KV; above 850 MiB it deletes the oldest releases below the budget. A release is deleted only after its GitHub Release has been verified (all artifact names, APK sizes, checksums file and `release.json`), and releases referenced by `latest.json` / `latest-all.json` are never deleted. Derived objects are rebuilt for every affected channel.
 
-Run the **Back up release history to GitHub Releases** workflow to backfill older snapshots already in KV (it tries the CNB mirror URLs recorded in the snapshot when the APK is no longer in KV). `scripts/backup-github.mjs --dry-run` prints the plan. The 1 GB KV free tier is shared by all apps and has no lifecycle rules; the default 850 MiB budget leaves room for metadata and feedback.
+Run the **Back up release history to GitHub Releases** workflow to backfill older snapshots already in KV (it tries the CNB mirror URLs recorded in the snapshot when the APK is no longer in KV). `scripts/backup-github.mjs --dry-run` prints the plan. The 1 GB KV free tier is shared by all apps and has no lifecycle rules; the default 850 MiB budget leaves room for metadata.
 
 The publisher computes SHA-256 and size, uploads the artifact and `SHA256SUMS.txt`, writes a version snapshot, then updates `latest.json` last. It does not read the previous manifest.
 
@@ -241,7 +192,7 @@ Run the **Deploy DiPlay site and OTA API** workflow (`.github/workflows/deploy-u
 
 ### Release management setup
 
-The Pages Function uses the Workers KV namespace for release snapshots, delivery settings, feedback and APK chunks. There is no management page or admin API; releases are promoted by the release workflow or `scripts/promote-release.mjs`, and no admin secrets are configured.
+The Pages Function uses the Workers KV namespace for release snapshots, delivery settings and APK chunks. There is no management page or admin API; releases are promoted by the release workflow or `scripts/promote-release.mjs`, and no admin secrets are configured.
 
 The public page is static and lists the fork's releases; the app update endpoint `latest` applies the release delivery policy and accepts the client's `id` query parameter.
 

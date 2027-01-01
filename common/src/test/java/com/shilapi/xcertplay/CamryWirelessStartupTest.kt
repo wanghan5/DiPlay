@@ -43,7 +43,6 @@ class CamryWirelessStartupTest {
     @Before fun prepare() {
         CarPlayBackgroundSession.clear()
         CamryAdaptation.save(app, CamryAdaptation.Mode.ON)
-        Disclaimer.accept(app)
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
         AirPlayPersistence.saveAutoStartOnBoot(app, true)
         DiPlayPreferences.saveAutoConnect(app, true)

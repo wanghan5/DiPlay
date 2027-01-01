@@ -48,7 +48,7 @@ function assetHeaders(key: string, size: number, contentType: string): Record<st
  * Serves an artifact from the KV store. Large files are split by the publisher
  * into chunks below the 25 MiB KV value limit; smaller files (checksums) are
  * stored directly at their key. Only public artifact keys are reachable: every
- * JSON manifest, snapshot, feedback object and rate-limit counter is refused.
+ * JSON manifest, snapshot and rate-limit counter is refused.
  */
 export async function kvAssetResponse(
   kv: KVNamespace | undefined,

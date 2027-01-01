@@ -113,7 +113,6 @@ class CamryWakeTest {
     }
 
     @Test fun resumeReusesHomeAndChecksConnectionPreferenceAgain() {
-        Disclaimer.accept(app)
         AirPlayPersistence.saveMfiTarget(app, MfiTarget.USB_CH341)
         DiPlayPreferences.saveDefaultConnectionMode(app, DefaultConnectionMode.USB)
         app.getSharedPreferences("diplay", 0).edit().putBoolean("notification_asked", true).commit()

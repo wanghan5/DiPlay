@@ -1,8 +1,5 @@
 package com.shilapi.xcertplay
 
-import com.shilapi.xcertplay.feedback.FeedbackActivity
-import com.shilapi.xcertplay.feedback.FeedbackCategory
-
 import android.app.AlertDialog
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -239,7 +236,6 @@ open class CarPlayHostActivity : ComponentActivity() {
     private var projectionWaiting: ProjectionWaitingView? = null
     private var connectionInstructionsView: TextView? = null
     private var connectionHelpView: TextView? = null
-    private var feedbackButton: DiPlayButton? = null
     private var wifiRecoveryButton: View? = null
     private var reconnectAttempts = 0
     private val siriKey = WheelSiriKey()
@@ -2442,17 +2438,6 @@ open class CarPlayHostActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        // The vehicle display is a large screen (smallest width well above 600dp); a phone
-        // stays under it. Keep the notice's screen-specific margins; its type follows the title.
-        val vehicleDisplay = resources.configuration.smallestScreenWidthDp >= 600
-        val showLicenseNotice = AirPlayPersistence.loadShowFreeSafetyNotice(this)
-        val licenseNotice = TextView(this).apply {
-            text = getString(R.string.home_license_notice)
-            gravity = Gravity.START
-            includeFontPadding = false
-            isFocusable = false
-            visibility = if (showLicenseNotice) View.VISIBLE else View.GONE
-        }
         val icon = ImageView(this).apply {
             setImageResource(R.drawable.ic_carplay)
             contentDescription = getString(R.string.carplay)
@@ -2496,19 +2481,6 @@ open class CarPlayHostActivity : ComponentActivity() {
             visibility = View.GONE
         }
         panel.addView(help)
-        val feedback = DiPlayButton(this).apply {
-            text = getString(R.string.feedback_send_this_issue)
-            visibility = View.GONE
-            setOnClickListener {
-                startActivity(FeedbackActivity.intent(
-                    this@CarPlayHostActivity,
-                    FeedbackCategory.CONNECTION,
-                    connectionHelpView?.text?.toString(),
-                ))
-            }
-            feedbackButton = this
-        }
-        panel.addView(feedback, LinearLayout.LayoutParams(dp(300), dp(64)).apply { bottomMargin = dp(12) })
         val recovery = DiPlayButton(this).apply {
             text = getString(R.string.reset_carplay_wi_fi)
             visibility = View.GONE
@@ -2567,22 +2539,13 @@ open class CarPlayHostActivity : ComponentActivity() {
             help.setTextColor(colors.secondary)
             gestureHint.setTextColor(colors.secondary)
             val buttonPalette = DiPlayPalette.of(appNight)
-            licenseNotice.setTextColor(buttonPalette.warning)
             back.style(DiPlayButtonKind.PRIMARY, buttonPalette, overlay = false)
             retry.style(DiPlayButtonKind.SECONDARY, buttonPalette, overlay = false)
             recovery.style(DiPlayButtonKind.SECONDARY, buttonPalette, overlay = false)
-            feedback.style(DiPlayButtonKind.SECONDARY, buttonPalette, overlay = false)
         }
         paintWaitingScreen()
-        // The free-use notice is an overlay: it must not move the icon, title or connection
-        // guidance, and it shares the panel's scroll range on short or large-font screens.
         val preparationContent = FrameLayout(this).apply {
             addView(panel, FrameLayout.LayoutParams(-1, -1))
-            if (showLicenseNotice) {
-                addView(licenseNotice, FrameLayout.LayoutParams(-1, -2, Gravity.TOP or Gravity.START).apply {
-                    if (vehicleDisplay) setMargins(dp(16), dp(28), dp(32), 0) else setMargins(dp(16), dp(12), dp(16), 0)
-                })
-            }
         }
         val preparationScroll = ScrollView(this).apply {
             isFillViewport = true
@@ -2608,7 +2571,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             fun spacing(short: Float, regular: Float) = dp(size(short, regular).toInt())
             val availableWidth = viewport.width - viewport.paddingLeft - viewport.paddingRight - dp(48)
             val buttonWidth = minOf(dp(300), availableWidth.coerceAtLeast(dp(48)))
-            for (button in listOf(back, feedback, recovery, retry)) {
+            for (button in listOf(back, recovery, retry)) {
                 if (button.layoutParams.width != buttonWidth) {
                     button.layoutParams = button.layoutParams.apply { width = buttonWidth }
                 }
@@ -2626,7 +2589,6 @@ open class CarPlayHostActivity : ComponentActivity() {
             icon.layoutParams = LinearLayout.LayoutParams(iconSize, iconSize)
             val titleSizeSp = size(22f, 28f)
             title.textSize = titleSizeSp
-            licenseNotice.textSize = titleSizeSp
             title.setPadding(0, spacing(4f, 10f), 0, spacing(4f, 8f))
             stage.textSize = size(16f, 19f)
             instructions.textSize = size(15f, 17f)
@@ -8084,7 +8046,6 @@ open class CarPlayHostActivity : ComponentActivity() {
             visibility = if (failure == null) View.GONE else View.VISIBLE
             if (failure != null) text = getString(ConnectionFailureGuidance.message(failure, wirelessEnabled, wirelessHotspotMode))
         }
-        feedbackButton?.visibility = if (failure == null) View.GONE else View.VISIBLE
     }
 
     /** [englishMessage] is [message] in English, which [friendlyStage] reads for its keywords. */

@@ -9,8 +9,8 @@ import com.shilapi.xcertplay.pioneer.PioneerDebugRuntime
 class DiPlayLauncherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val resumeProjection = Disclaimer.acceptedForCurrentVersion(this) &&
-            DiPlayActivity.isDefaultEntry(intent) && CarPlayBackgroundSession.hasProjection()
+        val resumeProjection = DiPlayActivity.isDefaultEntry(intent) &&
+            CarPlayBackgroundSession.hasProjection()
         val target = if (resumeProjection) CarPlayHostActivity::class.java else DiPlayActivity::class.java
         PioneerDebugRuntime.log(this, "UI_ROUTE launcher dispatch=${target.simpleName} session=${CarPlayBackgroundSession.hasSession()} host=${CarPlayBackgroundSession.hasHost()}")
         val next = Intent(intent).setClass(this, target)

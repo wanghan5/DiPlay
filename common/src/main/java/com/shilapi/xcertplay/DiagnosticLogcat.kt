@@ -1,9 +1,9 @@
-package com.shilapi.xcertplay.feedback
+package com.shilapi.xcertplay
 
 import java.io.ByteArrayOutputStream
 
 /** Best-effort, bounded logcat capture. A head unit may deny logcat; that is recorded, not fatal. */
-internal object FeedbackLogcat {
+internal object DiagnosticLogcat {
     private const val LIMIT_BYTES = 512 * 1024
     private const val TIMEOUT_MILLIS = 2_500L
 
@@ -38,7 +38,7 @@ internal object FeedbackLogcat {
                     }
                 }
             }
-        }, "diplay-feedback-logcat").apply { isDaemon = true; start() }
+        }, "diplay-diagnostic-logcat").apply { isDaemon = true; start() }
 
         reader.join(TIMEOUT_MILLIS)
         if (reader.isAlive) {

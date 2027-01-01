@@ -2,9 +2,9 @@
 
 车机只装 DiPlay，仍用 `com.gtmc.app.fengyunyx.b819` 替换丰云悦享。原车爱趣听、微信不在安装清单里。已有车机若安装过两个替换件，新清单不会自动恢复原厂应用。保留包名的同时，原地升级也需要沿用原签名。
 
-`UPDATE_API_BASE` 在构建时写入车机应用。OTA 手动检查、后台检查、提示及二维码、签名异常提示和反馈共用这个地址。更换域名需要重新构建并安装客户端。若保持域名不变，只迁移后端，无需重新打包。普通静态网页无法单独提供 OTA，接口还须提供本仓库的版本查询和下载服务。
+`UPDATE_API_BASE` 在构建时写入车机应用。OTA 手动检查、后台检查、提示及二维码和签名异常提示共用这个地址。更换域名需要重新构建并安装客户端。若保持域名不变，只迁移后端，无需重新打包。普通静态网页无法单独提供 OTA，接口还须提供本仓库的版本查询和下载服务。
 
-公开下载页使用仓库里的 `site/`（上游静态页的 fork），和 OTA 接口一起由 Cloudflare Pages 托管。根路径 `/` 是下载页面，`/api/...` 是 OTA、版本查询和反馈接口；不需要 GitHub Pages。元数据、反馈、APK 存在同一个 Workers KV 命名空间中，大文件分片上传，下载时由服务端拼接。请根据实际用量核对账户额度。
+公开下载页使用仓库里的 `site/`（上游静态页的 fork），和 OTA 接口一起由 Cloudflare Pages 托管。根路径 `/` 是下载页面，`/api/...` 是 OTA 和版本查询接口；不需要 GitHub Pages。元数据、APK 存在同一个 Workers KV 命名空间中，大文件分片上传，下载时由服务端拼接。请根据实际用量核对账户额度。
 
 ## 1. 在 Cloudflare 建立页面和 OTA 接口
 
@@ -20,7 +20,7 @@
 | 变量 | 用途 | 示例 |
 | --- | --- | --- |
 | `PAGES_PROJECT` | Pages 项目名 | `my-camry` |
-| `UPDATE_API_BASE` | 网站、安装清单、更新、反馈的统一入口 | `https://updates.example.com` |
+| `UPDATE_API_BASE` | 页面、安装清单和更新的统一入口 | `https://updates.example.com` |
 | `KV_NAMESPACE_ID` | Workers KV 命名空间 ID | 控制台的 32 位十六进制 ID |
 | `ASSET_BASE_URL` | 可选，单独下载域名的 HTTPS 源；不设时同 `UPDATE_API_BASE` | `https://downloads.example.com` |
 
@@ -58,7 +58,7 @@ Environment secrets 按用途配置，已有值直接沿用。GitHub 不会从�
 
 需要恢复某个旧版本时，从对应 GitHub Release 下载 APK、`SHA256SUMS.txt` 和 `release.json`，按 `release.json` 的 `artifacts[0].key` / `checksumsKey` 用 `scripts/kv-cli.mjs put` 放回 KV，再把快照 JSON 放回 `apps/<app>/<platform>/stable/releases/<releaseKey>.json`，最后用 `scripts/promote-release.mjs --channel stable --release-key <releaseKey>` 把它设为当前版本。GitHub Releases 上的历史副本不会被自动删除。
 
-> KV 免费计划每账号只有 1 GB，且没有生命周期规则；清理预算默认 850 MiB，留出元数据和反馈的空间。可在 `prune-kv.mjs --max-bytes` 或工作流里调整。
+> KV 免费计划每账号只有 1 GB，且没有生命周期规则；清理预算默认 850 MiB，留出元数据的空间。可在 `prune-kv.mjs --max-bytes` 或工作流里调整。
 
 ## 5. 本地验证
 

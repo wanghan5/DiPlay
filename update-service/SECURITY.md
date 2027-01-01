@@ -14,8 +14,6 @@ CI or by the KV scripts with Cloudflare credentials.
 | Availability | L7 flood | Cloudflare DDoS protection + WAF rate limits |
 | Rollout bypass | forged `?id=` probes | accepted by design (binaries are public); see “Known residual risks” |
 | Asset abuse | hotlinking APKs | immutable cache headers + edge rate limiting on the asset host |
-| Storage/cost abuse | unauthenticated feedback uploads | 6MB request + 5MB zip caps, zip entry/expansion limits, per-IP KV rate limit (5/h, 20/day), WAF upload rule, manual/scripted retention |
-| Privacy leak | feedback archive exposure | KV namespace not directly public, no web management endpoint, no public download URLs, no IP or device identifier stored |
 | Enumeration | walk appId/channel | low sensitivity; use unguessable appIds if needed |
 
 ## Layer 1 — Edge (one-time, needs a Cloudflare token)
@@ -32,9 +30,8 @@ CF_ZONE_ID=<zone_id> CLOUDFLARE_API_TOKEN=<token> \
 Plan notes (current zone is on the Free plan):
 
 - Free allows **one** rate limiting rule and a **10-second** mitigation timeout, so the
-  default rule set is the feedback upload rule (`POST /api/v1/apps/*/feedback`,
-  5 requests / 60s per IP+colo). Pass `--full-rate-rules` after upgrading to get the
-  public-API and heavy-endpoint rules too.
+  default rule set is the public-API rule (120 requests / 60s per IP+colo). Pass
+  `--full-rate-rules` after upgrading to get the heavy-endpoint rule too.
 - Rate limiting counts per `(ip.src, cf.colo.id)` — Cloudflare requires the colo
   characteristic, so counters are per data centre.
 - Cache rules are not affected by these limits.
@@ -61,33 +58,6 @@ Manual console steps that cannot be scripted:
   (`[a-z0-9_-]{1,32}`); malformed values return 400 before any storage read.
 - There are no `/admin`, `/api/v1/admin/*` or login routes. Only the public update,
   download, release-history and installer endpoints are deployed.
-
-### Unauthenticated feedback upload
-
-`POST /api/v1/apps/{appId}/feedback` is the only unauthenticated write path. Its
-abuse surface is bounded at several layers:
-
-- Request 6MB / zip 5MB, description up to 2000 characters, category whitelist, 32-hex
-  feedback id, and `feedback.json` identity must match the multipart `meta`. When a stable
-  client ID is supplied, the description must contain non-whitespace text and the ID must
-  match the 10-character installation-ID format. Older payloads without a client ID remain valid.
-- The zip is inspected with `fflate`: at most 64 entries, at most 20MB expanded,
-  and any absolute, `.`/`..` or backslash path rejects the upload. Only
-  `feedback.json`, `report.txt` (must be UTF-8 text) and `manifest.json` are
-  decompressed; log entries are never expanded.
-- The declared `bundleSha256` and `bundleBytes` must match the received bytes.
-- Per-IP limiting is 5/hour and 20/day via `RATE_KV` (TTL 2h/2d). The client
-  address is SHA-256 hashed before use as a KV key, so raw IPs are not stored.
-  Without the binding the limiter is skipped; keep `RATE_KV` bound in production.
-- Idempotency: an existing feedback id returns `200 duplicate` without a write,
-  so retries cannot overwrite or amplify storage.
-- Writes are bundle → index → pointer; an index failure deletes the bundle. An
-  index object always resolves to an existing zip; remove all three keys when
-  deleting a report with the KV tooling.
-- The archive lives in the KV namespace under `feedback/{appId}/` and has no public
-  or pre-signed URL. There is no web management endpoint.
-- Workers KV has no lifecycle rule. Retention is manual: a scheduled script or the
-  KV tooling can remove old `feedback/` keys.
 
 ## Layer 3 — Derived read models
 
@@ -129,12 +99,6 @@ curl -s -o /dev/null -w "%{http_code}\n" https://diplay.mgulu.com/api/v1/admin/ 
 
 # Derived objects live in KV; check them via a publish or promotion.
 
-# Unauthenticated feedback: validation then rate limiting.
-curl -s -o /dev/null -w "%{http_code}\n" -X POST \
-  -F 'meta={"schemaVersion":1}' -F 'bundle=@/dev/null' \
-  https://diplay.mgulu.com/api/v1/apps/diplay/feedback                  # 422 invalid_meta
-
-# Confirm old feedback/ keys are removed by the chosen retention process.
 ```
 
 ## Known residual risks
@@ -152,10 +116,6 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST \
 - **No WAF managed rules by default** — enable them manually (Layer 1 step 2).
 - **Derived objects are eventually consistent** with the latest pointer during a
   publish; both are written in the same script run and readers fall back safely.
-- **Unauthenticated feedback can still be polluted** by a determined sender rotating
-  addresses within the edge/KV budgets. It contains no device identity by design,
-  so the only response is deletion with the KV tooling, tightening the KV or
-  edge limits, and reviewing KV `feedback/` volume.
 
 ## Incident runbook
 
@@ -168,8 +128,3 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST \
    `scripts/promote-release.mjs --channel stable --release-key <previous>`.
    If the snapshot is missing, run `scripts/restore-release-snapshot.mjs` first,
    then promote it; derived objects are rebuilt by the promotion.
-4. **Feedback upload abuse**: check the KV `feedback/` key count and the
-   `/api/v1/apps/*/feedback` 4xx/5xx ratio; delete offending records with the KV
-   tooling, lower `RATE_LIMIT_PER_HOUR`/`RATE_LIMIT_PER_DAY` in
-   `functions/_shared/feedback.ts`, and apply the `--full-rate-rules` WAF set if the
-   plan allows it.

@@ -2,13 +2,12 @@ package com.shilapi.xcertplay
 
 import android.content.Context
 import android.os.Build
-import com.shilapi.xcertplay.feedback.FeedbackLogcat
 import com.shilapi.xcertplay.pioneer.PioneerDiagnosticReader
 import com.shilapi.xcertplay.vehicle.adapters.pioneer.wireless.PioneerVehicleWireless
 import java.io.File
 
 /**
- * The same bounded, redacted evidence set for QR exports and one-click feedback.
+ * The same bounded, redacted evidence set for diagnostic report exports.
  * Text and JSON only: no APK, JAR, ODEX/VDEX or native binaries are ever copied.
  */
 internal object DiagnosticEvidence {
@@ -48,7 +47,7 @@ internal object DiagnosticEvidence {
         }
         // A non-rooted or unadapted head unit still gets its own app log buffer.
         if (!logcat) {
-            val capture = FeedbackLogcat.capture()
+            val capture = DiagnosticLogcat.capture()
             capture.text?.let { archive.text("system/logcat.txt", capture.status, SYSTEM_ENTRY_LIMIT) { it } }
                 ?: archive.unavailable("system/logcat.txt", capture.status, capture.reason ?: "unavailable")
         }

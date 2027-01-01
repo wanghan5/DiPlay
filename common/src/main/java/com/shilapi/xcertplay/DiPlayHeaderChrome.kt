@@ -31,7 +31,7 @@ import kotlin.math.roundToInt
 internal const val VALUE_SEPARATOR = " · "
 
 /**
- * Header chrome shared by Settings/Diagnostics and the feedback screens.
+ * Header chrome shared by Settings/Diagnostics screens.
  * The visual style and padding are the same implementation, not a copy.
  */
 internal object DiPlayHeaderChrome {
