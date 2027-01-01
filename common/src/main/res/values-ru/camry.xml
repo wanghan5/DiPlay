@@ -276,7 +276,7 @@
   <string name="settings_camry_apps_tencent_speech">Отключить Tencent Voice</string>
   <string name="settings_camry_apps_tencent_speech_description">Останавливает Tencent Voice на головном устройстве. Может повлиять на штатную голосовую активацию и управление.</string>
   <string name="settings_camry_apps_eom">Отключить электронное руководство</string>
-  <string name="settings_camry_apps_eom_description">Встроенное электронное руководство предварительно загружает экраны при загрузке и замедляет запуск, поэтому по умолчанию отключено. Пока оно отключено, руководство и голосовое управление недоступны.</string>
+  <string name="settings_camry_apps_eom_description">DiPlay не отключает электронное руководство автоматически. Отключение вручную может уменьшить объём предзагрузки при запуске. Руководство и его голосовые функции будут недоступны.</string>
   <string name="settings_camry_apps_enabled">Включено</string>
   <string name="settings_camry_apps_disabled">Отключено</string>
   <string name="settings_camry_apps_not_installed">Не установлено</string>

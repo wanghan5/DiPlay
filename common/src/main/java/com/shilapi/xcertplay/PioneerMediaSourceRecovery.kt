@@ -24,7 +24,12 @@ internal class PioneerMediaSourceRecovery private constructor(
     private var session: Any? = null
     @Volatile private var lastSource: Int? = null
     private var lastIntentRevision = 0L
-    private var departureIntentRevision: Long? = null
+    private data class FactoryPause(val session: Any, val at: Long)
+    private val pause = java.util.concurrent.atomic.AtomicReference<FactoryPause?>()
+
+    fun factoryPlayerPaused(owner: Any, elapsedMs: Long) {
+        if (!closed && controller.activeSessionIdentity() === owner) pause.set(FactoryPause(owner, elapsedMs))
+    }
     @Volatile private var recoverySink: com.shilapi.xcertplay.media.AndroidMediaSink? = null
     private var failureReported = false
     private var mediaController: Any? = null
@@ -49,7 +54,6 @@ internal class PioneerMediaSourceRecovery private constructor(
                 recoverySink?.cancelVehicleMediaRecovery()
                 recoverySink = null
                 session = current
-                departureIntentRevision = null
                 lastIntentRevision = controller.mediaCommandRevision()
                 policy.reset()
                 lastSource = null
@@ -60,10 +64,9 @@ internal class PioneerMediaSourceRecovery private constructor(
             val playing = controller.nowPlayingSnapshot().playing
             val mediaActive = background.sink.hasMediaAudio()
             val intentRevision = controller.mediaCommandRevision()
-            if (lastSource == PioneerSourceRecoveryPolicy.MEDIA_SOURCE && source != lastSource) {
-                departureIntentRevision = lastIntentRevision
-            }
-            if (source != PioneerSourceRecoveryPolicy.MEDIA_SOURCE || !playing || !background.sink.canRecoverVehicleMedia()) {
+            val interrupted = intentRevision != lastIntentRevision || inCall(app) ||
+                !background.sink.canRecoverVehicleMedia()
+            if (source != PioneerSourceRecoveryPolicy.MEDIA_SOURCE || !playing || interrupted) {
                 recoverySink?.cancelVehicleMediaRecovery()
                 recoverySink = null
             }
@@ -72,33 +75,28 @@ internal class PioneerMediaSourceRecovery private constructor(
                 lastSource = source
             }
             lastIntentRevision = intentRevision
-            val action = policy.sample(source, playing, mediaActive, SystemClock.elapsedRealtime())
-            if (departureIntentRevision != null && departureIntentRevision != intentRevision) {
-                policy.cancel()
-                recoverySink?.cancelVehicleMediaRecovery()
-                recoverySink = null
-                return
+            val action = policy.sample(PioneerSourceRecoveryPolicy.Observation(
+                source, playing, mediaActive, SystemClock.elapsedRealtime(), interrupted,
+                pause.getAndSet(null)?.takeIf { it.session === current }?.at,
+            )) ?: return
+            val stillAllowed = {
+                !closed && controller.activeSessionIdentity() === current &&
+                    controller.mediaCommandRevision() == intentRevision && controller.nowPlayingSnapshot().playing &&
+                    lastSource == PioneerSourceRecoveryPolicy.MEDIA_SOURCE && !inCall(app) &&
+                    background.sink.canRecoverVehicleMedia() &&
+                    (action != PioneerSourceRecoveryPolicy.Action.FOCUS || background.sink.hasMediaAudio())
             }
-            if (action == null) return
-            // A call, user pause, source change or replaced session cancels pending recovery.
-            if (closed || controller.activeSessionIdentity() !== current || readSource() != PioneerSourceRecoveryPolicy.MEDIA_SOURCE ||
-                !controller.nowPlayingSnapshot().playing || !background.sink.canRecoverVehicleMedia()) {
+            if (!stillAllowed() || readSource() != PioneerSourceRecoveryPolicy.MEDIA_SOURCE) {
                 policy.cancel()
                 return
             }
             val focus = background.sink.recoverVehicleMediaFocus()
             recoverySink = background.sink
-            if (closed || controller.activeSessionIdentity() !== current || readSource() != PioneerSourceRecoveryPolicy.MEDIA_SOURCE ||
-                !controller.nowPlayingSnapshot().playing || !background.sink.canRecoverVehicleMedia()) {
+            if (!stillAllowed() || readSource() != PioneerSourceRecoveryPolicy.MEDIA_SOURCE) {
                 background.sink.cancelVehicleMediaRecovery()
                 recoverySink = null
                 policy.cancel()
                 return
-            }
-            val stillAllowed = {
-                !closed && controller.activeSessionIdentity() === current &&
-                    controller.mediaCommandRevision() == intentRevision && controller.nowPlayingSnapshot().playing &&
-                    lastSource == PioneerSourceRecoveryPolicy.MEDIA_SOURCE && background.sink.canRecoverVehicleMedia()
             }
             if (focus) CarPlayMediaKeys.restoreVehicleSession(controller, current, stillAllowed)
             val play = if (focus && action == PioneerSourceRecoveryPolicy.Action.FOCUS_AND_PLAY && !background.sink.hasMediaAudio())
@@ -123,6 +121,7 @@ internal class PioneerMediaSourceRecovery private constructor(
 
     override fun close() {
         closed = true
+        pause.set(null)
         worker.shutdownNow()
         recoverySink?.cancelVehicleMediaRecovery()
         recoverySink = null

@@ -9,10 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def check_dex(apk, dexdump):
-    with ZipFile(ROOT / 'shared/build/generated/pioneer/pal-client.jar') as jar:
-        required = {name[:-6] for name in jar.namelist() if name.endswith('.class')}
-    if 'com/tencent/tai/pal/input/CabinKeyEvent' not in required:
-        raise ValueError('Missing PAL wheel event type')
+    definitions = 0
     with subprocess.Popen([dexdump, str(apk)], stdout=subprocess.PIPE) as dump:
         for line in dump.stdout:
             match = re.match(rb"\s*Class descriptor\s*:\s*'L([^;]+);'", line)
@@ -20,11 +17,13 @@ def check_dex(apk, dexdump):
                 name = match[1].decode('ascii', errors='replace')
                 if name.startswith(('com/umeng/', 'com/efs/sdk/', 'com/shilapi/xcertplay/analytics/')):
                     raise ValueError(f'Unexpected usage or crash reporting code in APK: {name}')
-                required.discard(name)
+                if name.startswith('com/tencent/tai/pal/'):
+                    raise ValueError(f'Unexpected legacy steering SDK in APK: {name}')
+                definitions += 1
         if dump.wait():
             raise ValueError('DEX inspection failed')
-    if required:
-        raise ValueError(f'Missing {len(required)} PAL definitions, including {min(required)}')
+    if not definitions:
+        raise ValueError('No DEX class definitions found')
 
 
 def check_hud(apk):
@@ -53,4 +52,4 @@ if __name__ == '__main__':
     check_dex(args.apk, args.dexdump)
     check_hud(args.apk)
     check_identity(args.apk)
-    print('Verified PAL definitions, absence of Umeng, HUD and both provisioned authentication assets in the APK.')
+    print('Verified absence of the legacy steering SDK and Umeng, HUD and both provisioned authentication assets in the APK.')

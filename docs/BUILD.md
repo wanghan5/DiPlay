@@ -77,7 +77,7 @@ mobile/build/outputs/apk/debug/mobile-debug.apk
 The debug application ID is `com.shihab.diplay.hudtest`.
 The release application ID is `com.shihab.diplay`.
 
-The default source APK omits the accessory identity and PAL runtime even when local files exist. Use `-PdiplayVerifyPal=true` to include PAL in a source test build.
+The default source APK omits the accessory identity even when local files exist. Pioneer steering controls use the head unit’s key_manager service.
 Standalone CarPlay needs these assets to connect to an iPhone.
 Use the car-test procedure below for that purpose.
 The project does not supply these files; see [authentication for source builds](#authentication-for-source-builds).

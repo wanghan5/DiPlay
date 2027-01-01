@@ -466,11 +466,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null && BootReceiver.deferEarlyEntry(this, intent)) {
-            forwardingToProjection = true
-            finish()
-            return
-        }
+        BootReceiver.consumeLaunch(intent)
         UpdateMaintenance.schedule(applicationContext, installedVersionCode())
         com.shilapi.xcertplay.pioneer.PioneerDebugRuntime.log(this,
             "UI_ROUTE home create action=${intent.action} page=${intent.getStringExtra("page")} session=${CarPlayBackgroundSession.hasSession()} host=${CarPlayBackgroundSession.hasHost()}")
@@ -581,6 +577,16 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             return
         }
         val requestedPage = requestedPage(intent)
+        if (BootReceiver.consumeLaunch(intent)) {
+            // Android resumes an existing singleTop activity after onNewIntent. Reuse the normal
+            // initial-start path only on Home, preserving setup, permission and settings screens.
+            if (page == "home" && AirPlayPersistence.loadAutoStartOnBoot(this) &&
+                com.shilapi.xcertplay.pioneer.CamryAdaptation.enabled(this)) {
+                setIntent(intent)
+                initialLaunch = true
+            }
+            return
+        }
         val bluetoothWake = intent.getStringExtra(PhoneBluetoothReceiver.EXTRA_AUTO_CONNECT) == PhoneBluetoothReceiver.launchToken
         // A second generic launch has no navigation destination. Do not change the
         // current page (including connection settings) or schedule another attempt.
@@ -1020,10 +1026,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         if (homeInFront()) connectOnLaunch()
     }
     private fun connectOnLaunch() {
-        if (!isFinishing && !isDestroyed && setupError == null && !CarPlayBackgroundSession.hasSession() &&
-            !restoredAutomaticQuestion &&
-            DiPlayPreferences.autoConnect(this) && requestedPage(intent) == null && page != "setup") {
-            handler.post { connect(DiPlayPreferences.autoConnectWireless(this), automatic = true) }
+        if (page == "home" && requestedPage(intent) == null && !restoredAutomaticQuestion) {
+            handler.post {
+                if (homeInFront() && !isDestroyed && setupError == null && !CarPlayBackgroundSession.hasHost() &&
+                    DiPlayPreferences.autoConnect(this)) {
+                    connect(DiPlayPreferences.autoConnectWireless(this), automatic = true)
+                }
+            }
         }
         FeedbackScheduler.schedule(this)
         refreshFeedbackBadges()
@@ -7564,6 +7573,10 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
 
     /** [automatic] is true when DiPlay starts CarPlay by itself, without a tap on Connect. */
     private fun connect(wireless: Boolean, automatic: Boolean) {
+        if (automatic && CarPlayBackgroundSession.hasSession()) {
+            openProjection()
+            return
+        }
         // CarPlay or one of its start-up questions takes the screen next: the update offer makes way.
         updateOfferHeld = true
         withdrawUpdateOffer()

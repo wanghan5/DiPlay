@@ -14,59 +14,47 @@ plugins {
 val sourceOnlyBuild = providers.gradleProperty("diplaySourceOnly").map { it.toBooleanStrict() }.getOrElse(true)
 val requestedUpdateChannel = providers.gradleProperty("diplayUpdateChannel").orNull
     ?: providers.environmentVariable("DIPLAY_UPDATE_CHANNEL").orNull
-require(requestedUpdateChannel == null || requestedUpdateChannel in setOf("stable", "beta", "alpha")) {
-    "diplayUpdateChannel must be stable, beta or alpha"
+
+/** Upstream release > Camry revision > channel > prerelease sequence. */
+data class CamryVersion(val name: String, val channel: String, val code: Int) {
+    companion object {
+        private const val RADIX = 100L
+        private const val MAX_ANDROID_CODE = 2_100_000_000L
+        private val pattern = Regex(
+            """(0|[1-9]\d*)\.(0|[1-9]\d?)\.(0|[1-9]\d?)-camry-v([1-9]\d?)(?:-(alpha|beta)\.([1-9]\d?))?""",
+        )
+
+        fun parse(name: String): CamryVersion {
+            val match = requireNotNull(pattern.matchEntire(name)) {
+                "Expected x.y.z-camry-vN with optional -alpha.K or -beta.K (N and K from 1 to 99), got $name"
+            }
+            val (major, minor, patch, revision, stage, sequence) = match.destructured
+            val upstream = (major.toInt() * RADIX + minor.toInt()) * RADIX + patch.toInt()
+            val build = upstream * RADIX + revision.toInt()
+            val channel = stage.ifEmpty { "stable" }
+            val rank = when (channel) {
+                "alpha" -> 0
+                "beta" -> 5
+                "stable" -> 9
+                else -> error("Unknown release channel: $channel")
+            }
+            val code = (build * 10 + rank) * RADIX + sequence.ifEmpty { "0" }.toInt()
+            require(code in 1..MAX_ANDROID_CODE) { "Android versionCode out of range for $name" }
+            return CamryVersion(name, channel, code.toInt())
+        }
+    }
 }
 
-// Release version names: x.y.z (stable), x.y.z-alpha.NN and x.y.z-beta.NN (two-digit sequence).
-// versionCode is derived from the name so prereleases sort below their own stable release
-// and above the previous release:
-//   versionCode = x*100_000_000 + y*1_000_000 + z*10_000 + stage*1_000 + sequence
-//   stage: alpha = 0, beta = 5, stable = 9; sequence: alpha/beta NN (01-999).
-val releaseVersionPattern = Regex("""(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta)\.(\d{1,3}))?$""")
-
-fun versionCodeFor(name: String): Int {
-    val match = releaseVersionPattern.find(name)
-        ?: error("versionName must contain x.y.z, x.y.z-alpha.NN or x.y.z-beta.NN: $name")
-    val major = match.groupValues[1].toInt()
-    val minor = match.groupValues[2].toInt()
-    val patch = match.groupValues[3].toInt()
-    val stageName = match.groupValues[4]
-    val sequence = match.groupValues[5].ifEmpty { "0" }.toIntOrNull()
-        ?: error("versionName has an invalid prerelease sequence: $name")
-    require(major in 0..20 && minor in 0..99 && patch in 0..99) {
-        "version must be within 0.0.0-20.99.99: $name"
-    }
-    require(sequence in 0..999) { "prerelease sequence must be 0-999: $name" }
-    if (stageName == "alpha" || stageName == "beta") {
-        require(sequence in 1..999) { "prerelease versionName must end with -$stageName.NN: $name" }
-    }
-    val stage = when (stageName) {
-        "alpha" -> 0
-        "beta" -> 5
-        "" -> 9
-        else -> error("Unsupported version stage in name: $name")
-    }
-    val versionCode = major * 100_000_000 + minor * 1_000_000 + patch * 10_000 + stage * 1_000 + sequence
-    require(versionCode in 1..2_100_000_000) { "versionCode $versionCode is outside the Android range: $name" }
-    return versionCode
+val releaseVersion = CamryVersion.parse(
+    providers.gradleProperty("diplayVersionName").orElse(providers.environmentVariable("DIPLAY_VERSION_NAME"))
+        .orNull?.trim()?.takeIf { it.isNotEmpty() } ?: providers.gradleProperty("diplayBaseVersion").get(),
+)
+require(requestedUpdateChannel == null || requestedUpdateChannel == releaseVersion.channel) {
+    "diplayUpdateChannel=$requestedUpdateChannel does not match ${releaseVersion.name}"
 }
-
-val requestedVersionName = (providers.gradleProperty("diplayVersionName").orNull
-    ?: providers.environmentVariable("DIPLAY_VERSION_NAME").orNull)?.trim()?.takeIf { it.isNotEmpty() }
-
-// The source carries the base x.y.z; CI passes the full prerelease name for alpha/beta builds.
-val defaultVersionName = "DiPlay凯美瑞A导航适配版_0.6.7"
-val baseVersionName = requestedVersionName ?: defaultVersionName
 
 fun updateChannelFor(buildType: String): String =
-    requestedUpdateChannel ?: if (buildType == "debug") "beta" else "stable"
-
-if (requestedUpdateChannel != null) {
-    require(releaseVersionPattern.find(baseVersionName)?.groupValues?.get(4)?.ifEmpty { "stable" } == requestedUpdateChannel) {
-        "diplayUpdateChannel=$requestedUpdateChannel does not match versionName $baseVersionName"
-    }
-}
+    requestedUpdateChannel ?: if (buildType == "debug") "beta" else releaseVersion.channel
 
 // Keep runtime authentication files outside Git.
 // DIPLAY_AUTH_ASSETS_DIR can explicitly select a different runtime identity directory.
@@ -84,8 +72,8 @@ android {
         applicationId = "com.gtmc.app.fengyunyx.b819"
         minSdk = 23
         targetSdk = 37
-        versionCode = versionCodeFor(baseVersionName)
-        versionName = baseVersionName
+        versionCode = releaseVersion.code
+        versionName = releaseVersion.name
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -202,8 +190,8 @@ tasks.register("assembleStandaloneDebug") {
 tasks.register("printVersion") {
     group = "help"
     description = "Print the resolved versionName and derived versionCode."
-    val name = baseVersionName
-    val code = versionCodeFor(baseVersionName)
+    val name = releaseVersion.name
+    val code = releaseVersion.code
     doLast {
         println("versionName=$name versionCode=$code")
     }

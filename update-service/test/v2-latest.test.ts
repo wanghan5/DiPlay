@@ -114,6 +114,32 @@ describe("v2 update and security check", () => {
     expect(body.update.artifacts[0].url).toContain("/DiPlay.apk");
   });
 
+  it("keeps the Camry revision in the OTA name and download paths", async () => {
+    const version = "0.2.23-camry-v2";
+    const prefix = `apps/diplay/android/stable/${version}`;
+    const release = {
+      ...manifest, version, versionName: version, versionCode: 22302900,
+      artifacts: [{
+        ...manifest.artifacts[0], name: `${version}.apk`,
+        key: `${prefix}/${version}.apk`, checksumsKey: `${prefix}/SHA256SUMS.txt`,
+      }],
+    };
+    const response = await onRequestPost(context({ [LATEST_KEY]: release }, {
+      arch: "universal", evidence: { versionCode: 22301900, trust: "official", reasons: [] },
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      blocked: false,
+      update: {
+        version, versionName: version, versionCode: release.versionCode,
+        artifacts: [{
+          name: `${version}.apk`, url: `https://dl.example.com/${prefix}/${version}.apk`,
+          checksumsUrl: `https://dl.example.com/${prefix}/SHA256SUMS.txt`,
+        }],
+      },
+    });
+  });
+
   it("returns the update when no policy is published", async () => {
     const response = await onRequestPost(context({ [LATEST_KEY]: manifest }, requestBody));
     expect(response.status).toBe(200);

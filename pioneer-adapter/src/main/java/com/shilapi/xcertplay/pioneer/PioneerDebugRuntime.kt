@@ -19,7 +19,7 @@ object PioneerDebugRuntime {
     @Volatile var port: Int = 0
     @Volatile var listenerState = "未启动"
     @Volatile var lastCommand = ""
-    @Volatile var steeringWheelState = "{\"policy\":\"PAL_DIRECT\",\"state\":\"idle\",\"registered\":false,\"accepting\":false}"
+    @Volatile var steeringWheelState = PioneerWheelInput.IDLE_STATE
     @Volatile var navigationHudState = "{}"
     @Volatile var navigationHudSnapshot: (() -> JSONObject)? = null
     fun hudSnapshot(): JSONObject = navigationHudSnapshot?.invoke() ?: JSONObject(navigationHudState)

@@ -37,15 +37,12 @@ internal class QQMusicPlaybackGuardClient(
                 else -> null
             }
             // The wheel relay reports DOWN only. It cannot distinguish a tap from a hold.
-            // Acknowledge it even during PAL startup, so it never races a direct release.
+            // Acknowledge it even during listener registration, so it never races a direct release.
             val wheelRelay = code == 2
             if (wheelRelay) data.readString()
             val client = owner.get()
             val accepted = client != null && !client.closed && command != null && when {
-                wheelRelay -> {
-                    com.shilapi.xcertplay.vehicle.adapters.pioneer.PalSteeringWheelInputAdapter.recordIgnoredRelay()
-                    true
-                }
+                wheelRelay -> true
                 else -> {
                     client.report("Audio playback: companion command=$command bridgeCode=$code")
                     client.onCommand(command)

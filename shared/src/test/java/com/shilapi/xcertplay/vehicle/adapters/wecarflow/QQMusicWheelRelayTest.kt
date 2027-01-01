@@ -42,7 +42,7 @@ class QQMusicWheelRelayTest {
         }
     }
 
-    @Test fun acknowledgesDownOnlyRelayWithoutDispatchEvenBeforePalIsReady() {
+    @Test fun acknowledgesDownOnlyRelayWithoutDispatchEvenBeforeRegistration() {
         val client = client()
         assertTrue(deliver(client, 4, event = "$signature:next"))
         assertTrue(deliver(client, 5, event = "$signature:previous"))

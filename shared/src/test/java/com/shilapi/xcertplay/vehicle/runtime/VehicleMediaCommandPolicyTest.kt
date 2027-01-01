@@ -8,7 +8,7 @@ class VehicleMediaCommandPolicyTest {
     @Test fun matchesOnlyCompanionExplicitPlayback() {
         for (command in listOf(CarPlayMediaButton.PLAY, CarPlayMediaButton.PAUSE)) {
             assertTrue(VehicleMediaCommandPolicy.isVehiclePlayback(command, "vehicle_companion"))
-            for (source in listOf("pal", "unspecified", "carplay", "vehicle_companion_other"))
+            for (source in listOf("vehicle_key_manager", "camry_android", "unspecified", "carplay", "vehicle_companion_other"))
                 assertFalse(VehicleMediaCommandPolicy.isVehiclePlayback(command, source))
         }
     }

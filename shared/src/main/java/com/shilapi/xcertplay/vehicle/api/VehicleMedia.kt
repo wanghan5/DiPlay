@@ -6,7 +6,8 @@ enum class MediaCommand { PLAY, PAUSE, NEXT, PREVIOUS }
 
 data class VehicleMediaInput(val command: MediaCommand, val source: Source) {
     enum class Source(val id: String) {
-        PAL("vehicle_pal"),
+        KEY_MANAGER("vehicle_key_manager"),
+        ANDROID("camry_android"),
         COMPANION("vehicle_companion"),
     }
 }
@@ -20,16 +21,6 @@ data class NowPlayingSnapshot(
     val playing: Boolean = false,
     val positionKnown: Boolean = false,
 )
-
-sealed interface WheelCommand {
-    data class Track(val command: MediaCommand) : WheelCommand
-    data class VoiceHold(val downTime: Long, val eventTime: Long) : WheelCommand
-}
-
-interface SteeringWheelInputSource {
-    fun start(onCommand: (WheelCommand) -> Unit, report: (String) -> Unit)
-    fun stop()
-}
 
 interface LocalPlaybackGuardClient : Closeable {
     /** True when the chosen guard is armed. Actual playback suppression requires device verification. */

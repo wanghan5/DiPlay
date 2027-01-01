@@ -118,6 +118,7 @@ internal class AudioFocusCoordinator(
         runCatching { report("Audio: focus acquire channel=${if (channel == AudioChannel.PHONE) "CALL" else channel.name} streamType=$focusStream enabled=$enabled closed=$closed manager=${manager != null}") }
         if (closed || (!enabled && focusStream == null) || manager == null ||
             (channel == AudioChannel.NAVIGATION && focusStream == null)) return
+        if (channel != AudioChannel.MEDIA && recoveryOnly) cancelVehicleRecovery()
         // Pioneer source selection generates an automatic PLAY. Speech uses the MIX bus
         // and preserves the selected source, including OFF and a paused media source.
         if (focusStream != null) {
@@ -159,7 +160,7 @@ internal class AudioFocusCoordinator(
     @Synchronized
     fun recoverVehicleMedia(): Boolean {
         if (closed || manager == null || !audioRouting.available || independentSpeechTracks.isNotEmpty() ||
-            active.values.any { it.channel == AudioChannel.PHONE || it.channel == AudioChannel.ASSISTANT }) return false
+            active.values.any { it.channel != AudioChannel.MEDIA }) return false
         val attributes = active.values.firstOrNull { it.channel == AudioChannel.MEDIA }?.attributes
             ?: request?.takeIf { requestedChannel == AudioChannel.MEDIA }?.attributes
             ?: AudioAttributes.Builder().setLegacyStreamType(audioRouting.streamType(AudioChannel.MEDIA) ?: return false).build()
@@ -196,7 +197,8 @@ internal class AudioFocusCoordinator(
         request = null
         requestedChannel = null
         focusGeneration++
-        manager?.let { previous?.abandon(it) }
+        runCatching { manager?.let { previous?.abandon(it) } }
+            .onFailure { Log.w("DiPlay-Audio", "Failed to release temporary media focus", it) }
     }
 
     @Synchronized
@@ -377,7 +379,7 @@ class AndroidMediaSink(
     /** Serialize video startup/cleanup; takes effect with a new sink and is off by default. */
     private val videoLifecycleGuardEnabled: Boolean = false,
     /** On a decoder thread: the first frame a stream's own decoder shows (never a mirror's), with its output token. */
-    private val onScreenFirstFrame: (Int, Any) -> Unit = { _, _ -> },
+    onScreenFirstFrame: (Int, Any) -> Unit = { _, _ -> },
 ) : MediaSink {
     // Each downlink publishes its own reference; a mic must match that stream and sample rate.
     private val callEchoReferences = ConcurrentHashMap<AudioStreamId, EchoReference>()
@@ -405,8 +407,12 @@ class AndroidMediaSink(
     }
     fun hasMediaAudio(): Boolean = synchronized(mediaAudioTypes) { mediaAudioTypes.isNotEmpty() }
 
-    fun canRecoverVehicleMedia(): Boolean = microphoneUplinks.isEmpty() &&
-        audioRenderers.keys.none { it.audioType.lowercase() in setOf("telephony", "speechrecognition", "alert") }
+    // Queued capture startup and teardown also own the microphone, even before a recorder is
+    // published or after removal while the Android communication mode is being restored.
+    private val microphoneTransitions = AtomicInteger()
+
+    fun canRecoverVehicleMedia(): Boolean = !microphoneClosed && microphoneTransitions.get() == 0 &&
+        microphoneUplinks.isEmpty() && audioRenderers.values.none { it.blocksMediaRecovery() }
 
     fun recoverVehicleMediaFocus(): Boolean = canRecoverVehicleMedia() && audioFocusCoordinator.recoverVehicleMedia()
 
@@ -430,6 +436,8 @@ class AndroidMediaSink(
     private val activeScreenTypes = mutableSetOf<Int>()
     private var defaultSurface = surface
     @Volatile private var screenStreamActiveChanged = onScreenStreamActiveChanged
+    @Volatile private var firstFrameListener = onScreenFirstFrame
+    fun setFirstFrameListener(listener: (Int, Any) -> Unit) { firstFrameListener = listener }
     private val surfaces = ConcurrentHashMap<Int, Surface>()
     private val videoDecoders = ConcurrentHashMap<Int, VideoDecoder>()
     // Surface capture, worker publication, retirement and detach snapshots share one ownership boundary.
@@ -804,7 +812,19 @@ class AndroidMediaSink(
      * The caller, a downlink thread inside the engine's pending-microphone bin, never waits for it.
      */
     override fun onMicrophoneStarted(id: AudioStreamId, config: MicrophoneConfig) {
-        MicrophoneLifecycleWorker.execute { startMicrophone(id, config) }
+        queueMicrophoneChange { startMicrophone(id, config) }
+    }
+
+    private fun queueMicrophoneChange(change: () -> Unit) {
+        microphoneTransitions.incrementAndGet()
+        MicrophoneLifecycleWorker.execute {
+            try {
+                cancelVehicleMediaRecovery()
+                change()
+            } finally {
+                microphoneTransitions.decrementAndGet()
+            }
+        }
     }
 
     /** On [MicrophoneLifecycleWorker]. */
@@ -813,6 +833,23 @@ class AndroidMediaSink(
         if (microphoneClosed) return
         // Microphone failures must not stop playback or later microphone work.
         try {
+            if (VehicleAudioRouting.available) {
+                val decision = PioneerCapturePolicy.decide(
+                    requestIsCall = config.audioType == "telephony",
+                    phoneAudio = hasTelephonyAudio(),
+                    nativeMode = audioManager?.mode ?: AudioManager.MODE_NORMAL,
+                )
+                when (decision) {
+                    PioneerCapturePolicy.Decision.YIELD -> {
+                        reportAudioDiagnostic("Microphone: Pioneer call has priority, skipped ${config.audioType}")
+                        return
+                    }
+                    PioneerCapturePolicy.Decision.REPLACE_ASSISTANT ->
+                        microphoneUplinks.keys.filter { it != id && it.audioType != "telephony" }
+                            .forEach { stopMicrophone(it, System.nanoTime()) }
+                    PioneerCapturePolicy.Decision.START -> Unit
+                }
+            }
             val speakerphoneCall = config.audioType == "telephony" && callPlaysAsMedia()
             MicrophoneProbe.stop()
             if (config.audioType == "telephony" && !speakerphoneCall) {
@@ -853,7 +890,7 @@ class AndroidMediaSink(
      */
     override fun onMicrophoneStopped(id: AudioStreamId) {
         val queuedNs = System.nanoTime()
-        MicrophoneLifecycleWorker.execute { stopMicrophone(id, queuedNs) }
+        queueMicrophoneChange { stopMicrophone(id, queuedNs) }
     }
 
     /** On [MicrophoneLifecycleWorker]; [queuedNs] is when the stop was asked for. */
@@ -1068,7 +1105,7 @@ class AndroidMediaSink(
         // 只允许当前显示解码器发出首帧通知，排除镜像。
         onFirstFrame = { worker, token ->
             val current = synchronized(videoOwnershipLock) { !videoClosed && videoDecoders[type] === worker }
-            if (current && statsLabel == null) onScreenFirstFrame(type, token)
+            if (current && statsLabel == null) firstFrameListener(type, token)
         },
         // Only the main screen goes to the host's SurfaceView; mirrors and the cluster keep their path.
         pacingDelayNanos = if (type == MAIN_SCREEN_TYPE && statsLabel == null) videoPacingDelayMillis * 1_000_000L else 0L,
@@ -3105,6 +3142,12 @@ private class AudioRenderer(
             report("Audio: rebuffer recovered audioType=${format.audioType} rebufferCount=$rebufferCount")
         }
     }
+
+    fun blocksMediaRecovery(): Boolean = running && (
+        streamChannel()?.let { it != AudioChannel.MEDIA } == true ||
+            format.audioType.equals("alert", true) || format.audioType.equals("telephony", true) ||
+            format.audioType.equals("speechrecognition", true) || format.audioType.equals("navigation", true)
+        )
 
     fun isPriorityVoiceStream(): Boolean {
         if (!running) return false

@@ -96,7 +96,6 @@ import com.shilapi.xcertplay.airplay.CarPlayDisplayScale
 import com.shilapi.xcertplay.airplay.CarPlayUiScale
 import com.shilapi.xcertplay.airplay.AirPlayDisplayConfig
 import com.shilapi.xcertplay.airplay.AirPlayIdentity
-import com.shilapi.xcertplay.airplay.AirPlayIcon
 import com.shilapi.xcertplay.airplay.CarPlayClusterDisplay
 import com.shilapi.xcertplay.airplay.AirPlaySafeArea
 import com.shilapi.xcertplay.airplay.AirPlaySession
@@ -108,14 +107,11 @@ import com.shilapi.xcertplay.airplay.ScreenShapeSafeArea
 import com.shilapi.xcertplay.airplay.forTransport
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.connection.newConnectionAttempt
-import com.shilapi.xcertplay.location.AndroidCarPlayLocationProvider
 import com.shilapi.xcertplay.media.AndroidMediaSink
 import com.shilapi.xcertplay.media.CarPlayTouchMapper
 import com.shilapi.xcertplay.media.CarPlayVideoLayout
-import com.shilapi.xcertplay.media.MediaAudioBuffer
 import com.shilapi.xcertplay.network.CarPlayVpnService
 import com.shilapi.xcertplay.orchestration.CarPlayController
-import com.shilapi.xcertplay.orchestration.CarPlayRuntimeConfig
 import com.shilapi.xcertplay.network.WirelessStartupFailure
 import com.shilapi.xcertplay.network.WirelessStartupPolicy
 import com.shilapi.xcertplay.orchestration.CarPlayStatus
@@ -132,13 +128,9 @@ import com.shilapi.xcertplay.settings.ConnectionSettingsSection
 import com.shilapi.xcertplay.settings.DisplaySettingsSection
 import com.shilapi.xcertplay.settings.SettingsTheme
 import com.shilapi.xcertplay.settings.SettingsWidgets
-import com.shilapi.xcertplay.transport.Iap2IdentificationConfig
-import com.shilapi.xcertplay.transport.Iap2LocationProvider
 import com.shilapi.xcertplay.transport.BluetoothLinkCheck
 import com.shilapi.xcertplay.transport.BluetoothRadioCheck
 import com.shilapi.xcertplay.transport.IphoneUsbMatcher
-import com.shilapi.xcertplay.transport.UsbDeviceId
-import com.shilapi.xcertplay.transport.VehicleSpeedLocationProvider
 import com.shilapi.xcertplay.update.UpdateAvailability
 import com.shilapi.xcertplay.update.UpdateChannel
 import com.shilapi.xcertplay.update.UpdateChannelStore
@@ -266,6 +258,16 @@ open class CarPlayHostActivity : ComponentActivity() {
     private var startupRetryButton: View? = null
     private var startupFailureGeneration = -1
     private lateinit var airPlayIdentity: AirPlayIdentity
+    private val projectionFactory by lazy { ProjectionFactory(applicationContext) }
+
+    private fun createRuntimeConfig() = projectionFactory.runtime(
+        airPlayIdentity, wirelessEnabled, mfiTarget, locationReportingEnabled, startupWiredBackend,
+    )
+
+    private fun loadAirPlayIcon(): com.shilapi.xcertplay.airplay.AirPlayIcon {
+        awaitMenuIconChange()
+        return ProjectionIcon.load(this, ::appendLog)
+    }
     private var languagePreferenceAtCreate = AppLocale.SYSTEM
     // The other CarPlay screen declaration opened in this one's place (CarPlayScreen).
     private var forwarded = false
@@ -281,64 +283,6 @@ open class CarPlayHostActivity : ComponentActivity() {
     private var vpnRootAttempted = false
     @Volatile private var vpnRootGeneration = 0
     private var vpnRootFailureDialog: android.app.AlertDialog? = null
-
-    private fun createRuntimeConfig(): CarPlayRuntimeConfig = CarPlayRuntimeConfig(
-        mfiTarget = mfiTarget,
-        ch341Devices = if (mfiTarget == MfiTarget.USB_CH341) {
-            listOf(UsbDeviceId(0x1a86, 0x5512))
-        } else {
-            emptyList()
-        },
-        // The CP latches its I2C address from the RST level at its own power-up, so the host must
-        // not pulse RST before discovery. Driving D0 re-latches the part onto the alternate
-        // address (0x10), where the accessory certificate is not readable. Leave RST at its
-        // hardware pull (VCC -> 0x11) and let the scanner find the part with its certificate.
-        // Set this back to 0 to restore the D0 pulse.
-        ch341MfiResetGpio = null,
-        linuxI2cPath = if (mfiTarget == MfiTarget.I2C) mfiI2cPath.trim() else null,
-        remoteMfiServer = remoteMfiServer.trim().takeIf { it.isNotEmpty() },
-        remoteMfiToken = remoteMfiToken.takeIf { it.isNotEmpty() },
-        identification = Iap2IdentificationConfig(
-            name = "DiPlay",
-            modelIdentifier = normalizedModel(),
-            manufacturer = normalizedManufacturer(),
-            serialNumber = "DIPLAY-" + DiPlayBootstrap.deviceId(airPlayIdentity).replace(":", ""),
-            firmwareVersion = "0.1.0",
-            hardwareVersion = "1.0",
-            carPlayUsbInterfaceNumber = 3,
-            locationInformationEnabled = locationReportingEnabled,
-            vehicleStatusEnabled = com.shilapi.xcertplay.hud.BydOutputSettings.batteryToIphoneActive(this),
-            chargingConnectors = com.shilapi.xcertplay.hud.BydOutputSettings.chargingConnectors(this),
-            vehicleSpeedEnabled = locationReportingEnabled && if (com.shilapi.xcertplay.pioneer.CamryAdaptation.enabled(this)) {
-                AirPlayPersistence.loadPioneerVehicleSpeedEnabled(this) &&
-                    com.shilapi.xcertplay.location.PioneerVehicleSpeedSource.supported()
-            } else EcarxWheelSpeed.present() || com.shilapi.xcertplay.hud.BydOutputSettings.wheelSpeedToIphoneActive(this),
-        ),
-        label = "DiPlay",
-        hostName = "diplay-" + DiPlayBootstrap.deviceId(airPlayIdentity).replace(":", "").lowercase(),
-        hostMac = DiPlayBootstrap.deviceId(airPlayIdentity).split(":").map { it.toInt(16).toByte() }.toByteArray(),
-        wirelessBluetoothDeviceAddress = DiPlayPreferences.phoneAddress(this),
-        transport = if (wirelessEnabled) CarPlayTransport.WIRELESS else CarPlayTransport.WIRED,
-        optimizedLwipEnabled = com.shilapi.xcertplay.pioneer.PioneerWiredBackend.usesVehicleAdaptation(this) && (startupWiredBackend ?: com.shilapi.xcertplay.pioneer.PioneerWiredBackend.mode(this)) == com.shilapi.xcertplay.pioneer.PioneerWiredBackend.Mode.LWIP_OPTIMIZED,
-        wiredBackend = startupWiredBackend,
-        wirelessHotspotMode = AirPlayPersistence.loadWirelessHotspotMode(this),
-        wifiP2pPreferredChannel = AirPlayPersistence.loadWifiP2pPreferredChannel(this),
-        offerAllWirelessAddresses = AirPlayPersistence.loadWirelessOfferAllAddresses(this),
-        manualHotspotSsid = manualHotspotSsid,
-        manualHotspotPassphrase = manualHotspotPassphrase,
-        manualHotspotBand = manualHotspotBand,
-        manualHotspotChannel = manualHotspotChannel,
-        manualHotspotSecurity = manualHotspotSecurity,
-        manualHotspotInterface = manualHotspotInterface,
-        existingWifiSsid = existingWifiSsid,
-        existingWifiPassphrase = existingWifiPassphrase,
-        existingWifiInterface = existingWifiInterface.trim().takeIf { it.isNotEmpty() },
-        waitForBootCompleted = wirelessEnabled && com.shilapi.xcertplay.pioneer.CamryAdaptation.enabled(this) &&
-            AirPlayPersistence.loadWaitForBootCompleted(this),
-        reconcileCamryBootHotspot = wirelessEnabled && BootReceiver.consumeBootHotspotCheck(),
-        locationReportingEnabled = locationReportingEnabled,
-        availableCurrentMilliAmps = AirPlayPersistence.loadUsbChargingCurrent(this).milliAmps,
-    )
 
     private val vpnConsent =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -1115,7 +1059,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         com.shilapi.xcertplay.pioneer.PioneerDebugRuntime.log(this, "UI_STARTUP host create")
         PioneerDebugIntegration.ensure(this)
         if (AirPlayPersistence.loadWirelessEnabled(this) &&
-            camryHost) {
+            camryHost && !CarPlayBackgroundSession.hasSession()) {
             // The hotspot request needs the shared root service; boot it while the UI is still starting.
             com.shilapi.xcertplay.pioneer.PioneerRootSession.start(applicationContext)
         }
@@ -2222,8 +2166,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             inCall = inCall(this),
         )
         if (downOrUp && mediaPress != null) {
-            // PAL owns track gestures on Camry. This Android copy must not dispatch on DOWN.
-            if (com.shilapi.xcertplay.vehicle.DiPlayVehicleIntegration.ownsTrackKeys) return true
+            if (com.shilapi.xcertplay.vehicle.DiPlayVehicleIntegration.trackKey(event, mediaPress)) return true
             // A media button is a tap, and BYD sends each tap as an instant down/up pair: send once,
             // on the press. The release is swallowed rather than passed on, or BYD's own player would
             // receive an unpaired key.
@@ -5858,29 +5801,9 @@ open class CarPlayHostActivity : ComponentActivity() {
         if (limitControlConnections) appendLog("AirPlay connection limits: on (limit_control_connections=true)")
         appendLog(MusicOutputDiagnostics.read(AirPlayPersistence.loadMediaAudioChannel(this))
             .summary(audioOffered = !carBluetoothAudio))
-        return AirPlayConfig(
-            deviceName = "DiPlay",
-            deviceId = DiPlayBootstrap.deviceId(airPlayIdentity),
-            btMac = DiPlayBluetooth.localAddress(this) ?: DiPlayBootstrap.deviceId(airPlayIdentity),
-            sourceVersion = "950.7.1",
-            main = declared,
-            cluster = clusterDisplayConfig(),
-            rightHandDrive = rightHandDrive,
-            hevc = sessionHevc,
-            microphone = microphoneAvailable,
-            microphoneOpus = com.shilapi.xcertplay.media.OpusEncoderSupport.isAvailable(),
-            manufacturer = normalizedManufacturer(),
-            model = normalizedModel(),
-            oemLabel = oemLabel,
-            icons = listOf(loadAirPlayIcon()),
-            videoInCar = com.shilapi.xcertplay.hud.BydOutputSettings.videoWhileParkedActive(this),
-            mainBufferedAudio = AirPlayPersistence.loadMainBufferedAudio(this),
-            speechWithout8And16Khz = AirPlayPersistence.loadSpeechWithout8And16Khz(this),
-            callAtCallRate = AirPlayPersistence.loadCallAtCallRate(this),
-            declareAutomaticAppearance = AirPlayPersistence.loadDeclareAutomaticAppearance(this),
-            disableAudioOutput = carBluetoothAudio,
-            mediaSeekKeys = AirPlayPersistence.loadWheelLongPressSeek(this),
-            limitControlConnections = limitControlConnections,
+        return projectionFactory.airPlay(airPlayIdentity,
+            ProjectionFactory.Presentation(declared, clusterDisplayConfig(), rightHandDrive,
+                sessionHevc, microphoneAvailable, oemLabel), loadAirPlayIcon(),
         )
     }
 
@@ -5899,33 +5822,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         probe.probe("start")
         mainHandler.postDelayed({ if (!isDestroyed) probe.probe("after30s") }, 30_000L)
     }
-
-    private fun loadAirPlayIcon(): AirPlayIcon {
-        awaitMenuIconChange()
-        val customBytes = try {
-            AirPlayPersistence.loadCustomAirPlayIconFile(this)?.readBytes()
-        } catch (_: Exception) {
-            null
-        }
-        if (customBytes != null) {
-            decodeAirPlayIcon(customBytes)?.let { return it }
-            AirPlayPersistence.clearCustomAirPlayIcon(this)
-        }
-        return decodeAirPlayIcon(defaultAirPlayIconBytes())
-            ?: throw IllegalStateException("Packaged AirPlay icon is invalid")
-    }
-
-    private fun decodeAirPlayIcon(encoded: ByteArray): AirPlayIcon? {
-        val (size, bytes) = AirPlayIconSizing.fit(encoded) ?: return null
-        if (bytes !== encoded) appendLog("CarPlay car-button icon resized bytes=${encoded.size}->${bytes.size} pixels=$size")
-        return AirPlayIcon(size, size, bytes)
-    }
-
-    private fun defaultAirPlayIconBytes(): ByteArray =
-        // Shown in CarPlay's app list as the "back to the car" button.
-        resources.openRawResource(
-            CarBrandBadge.fromKey(AirPlayPersistence.loadCarBrand(this)).iconRawRes,
-        ).use { it.readBytes() }
 
     /** Decodes the icon on [iconExecutor] at about the preview's size and shows it when ready. */
     private fun updateAirPlayIconPreview() {
@@ -6129,25 +6025,12 @@ open class CarPlayHostActivity : ComponentActivity() {
     ): AndroidMediaSink {
         // Capture this session's log: late decoder shutdown must not write into a new session.
         val diagnosticLog = sessionLog
-        return AndroidMediaSink(
-            surface = null,
-            videoWidth = videoWidth,
-            videoHeight = videoHeight,
-            preferSoftwareHevcDecoder = hevcSoftwareDecoderEnabled,
-            advancedAudioChannelMapping = advancedAudioChannelMapping,
-            audioFocusEnabled = AirPlayPersistence.loadAudioFocusEnabled(this),
-            audioFocusAutoYield = AirPlayPersistence.loadAudioFocusAutoYield(this),
-            mediaChannel = AirPlayPersistence.loadMediaAudioChannel(this),
-            navigationChannel = AirPlayPersistence.loadNavigationAudioChannel(this),
-            navigationAttenuationDb = AirPlayPersistence.loadNavigationAudioAttenuationDb(this),
-            callAttenuationDb = AirPlayPersistence.loadCallAudioAttenuationDb(this),
-            context = this,
-            navigationStreamType = navigationStreamType,
+        return projectionFactory.sink(
+            ProjectionFactory.Renderer(videoWidth, videoHeight, hevcSoftwareDecoderEnabled,
+                advancedAudioChannelMapping, navigationStreamType, wirelessEnabled, smoothVideo, fps),
             onScreenStreamActiveChanged = { type, active ->
                 onScreenStreamStateChanged(controllerGeneration, type, active)
             },
-            mediaBufferMillis = AirPlayPersistence.loadMediaBufferMillis(this, wireless = wirelessEnabled),
-            callBufferMillis = MediaAudioBuffer.callMillis(wireless = wirelessEnabled),
             onAudioDiagnostic = { message ->
                 if (message.startsWith("Microphone: ")) {
                     AsyncDiagnosticLog.append(diagnosticLog, message)
@@ -6155,33 +6038,23 @@ open class CarPlayHostActivity : ComponentActivity() {
                     diagnosticLog?.append(formattedLogLine(message, System.currentTimeMillis()))
                 }
             },
-            onMediaAudioChanged = CarPlayMediaKeys::onMediaAudioChanged,
-            callEchoCancellation = AirPlayPersistence.loadCallEchoCancellation(this),
-            callVoiceFilter = AirPlayPersistence.loadCallVoiceFilter(this),
-            callSpeakerphone = { AirPlayPersistence.loadCallSpeakerphone(this) },
-            callMediaOutput = { AirPlayPersistence.loadCallMediaOutput(this) },
-            // Only a SurfaceView honours release timestamps; smooth video always selects one.
-            videoPacingDelayMillis = if (smoothVideo) smoothVideoDelayMillis(fps) else 0,
-            mainVideoFrameRate = fps,
-            vendorLowLatencyDecoder = AirPlayPersistence.loadLowLatencyDecoder(this),
-            mtkDecoderTuningEnabled = AirPlayPersistence.loadMtkDecoderTuning(this),
-            navigationPromptAudioFocus = AirPlayPersistence.loadNavigationPromptAudioFocus(this),
-            videoLifecycleGuardEnabled = AirPlayPersistence.loadVideoLifecycleGuard(this),
-            // Hide the waiting page only for the current output version, checked again once queued on the UI thread.
-            onScreenFirstFrame = { type, token ->
-                runOnUiThread {
-                    if (controllerGeneration == restartGeneration && !shuttingDown.get() &&
-                        type in activeScreenStreamTypes && sink?.isCurrentVideoFrame(type, token) == true) {
-                        if (type == SCREEN_TYPE_MAIN) projectionWaiting?.presented()
-                        if (type == SCREEN_TYPE_ALT) {
-                            ClusterActivityOutput.frameRendered()
-                            (clusterLayers.values + listOfNotNull(clusterPresentation)).distinct().forEach { it.frameRendered() }
-                        }
-                    }
-                }
-            },
+            onScreenFirstFrame = firstFrameListener(controllerGeneration),
         )
     }
+
+    private fun firstFrameListener(controllerGeneration: Int): (Int, Any) -> Unit =
+        { type, token ->
+            runOnUiThread {
+                if (controllerGeneration == restartGeneration && !shuttingDown.get() &&
+                    type in activeScreenStreamTypes && sink?.isCurrentVideoFrame(type, token) == true) {
+                    if (type == SCREEN_TYPE_MAIN) projectionWaiting?.presented()
+                    if (type == SCREEN_TYPE_ALT) {
+                        ClusterActivityOutput.frameRendered()
+                        (clusterLayers.values + listOfNotNull(clusterPresentation)).distinct().forEach { it.frameRendered() }
+                    }
+                }
+            }
+        }
 
     private fun createMediaEngine(sink: AndroidMediaSink): CarPlayMediaEngine =
         CarPlayMediaEngine(
@@ -6403,7 +6276,7 @@ open class CarPlayHostActivity : ComponentActivity() {
     }
 
     private fun adoptBackgroundSession(): Boolean {
-        val snapshot = CarPlayBackgroundSession.snapshot() ?: return false
+        val snapshot = CarPlayBackgroundSession.adoptable() ?: return false
         if (snapshot.controller.isClosed()) {
             CarPlayBackgroundSession.clear(snapshot.controller)
             return false
@@ -6421,6 +6294,11 @@ open class CarPlayHostActivity : ComponentActivity() {
         adbClusterConfigured = AdbClusterRouter.enabled(this) && snapshot.controller.configuredClusterSize() ==
             (DiLink4ClusterDisplay.STREAM_WIDTH to DiLink4ClusterDisplay.STREAM_HEIGHT)
         controller = snapshot.controller
+        CamryWirelessStartup.adopted(this)
+        if (activeAirPlaySession == null && snapshot.controller.activeSessionIdentity() != null) {
+            CarPlayBackgroundSession.active = true
+            CarPlayBackgroundSession.callPopupReady = true
+        }
         updateClusterMapShown()
         // The host that started the session closed its log; video lines now belong in this one.
         if (snapshot.controller.videoListener === CarPlayVideo) attachVideoInCar(snapshot.controller)
@@ -6488,6 +6366,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                 installIphoneCornerMask(session, png, width)
             }
         }
+        snapshot.sink.setFirstFrameListener(firstFrameListener(generation))
         snapshot.sink.setScreenStreamActiveChangedListener { type, active ->
             onScreenStreamStateChanged(restartGeneration, type, active)
         }
@@ -6565,28 +6444,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         if (airPlayConfig.callAtCallRate != requestedConfig.callAtCallRate) {
             appendLog("Calls at the call's own rate: wired only, not offered over Wi-Fi")
         }
-        val locationProvider: Iap2LocationProvider? =
-            when {
-                !config.locationReportingEnabled -> null
-                config.identification.vehicleSpeedEnabled && com.shilapi.xcertplay.pioneer.CamryAdaptation.enabled(this) ->
-                    VehicleSpeedLocationProvider(AndroidCarPlayLocationProvider(this),
-                        com.shilapi.xcertplay.location.PioneerVehicleSpeedSource(::appendLog),
-                        log = ::appendLog)
-                config.identification.vehicleSpeedEnabled &&
-                    !com.shilapi.xcertplay.hud.BydOutputSettings.wheelSpeedToIphoneActive(this) ->
-                    // ECARX: the head unit has no GPS of its own, so only the wheel speed goes to the iPhone.
-                    VehicleSpeedLocationProvider(
-                        EcarxWheelSpeed.NoPosition,
-                        EcarxWheelSpeed.attach(applicationContext),
-                        log = ::appendLog,
-                    )
-                config.identification.vehicleSpeedEnabled -> VehicleSpeedLocationProvider(
-                    AndroidCarPlayLocationProvider(this),
-                    com.shilapi.xcertplay.hud.BydNavigationOutputs.wheelSpeed(applicationContext),
-                    log = ::appendLog,
-                )
-                else -> AndroidCarPlayLocationProvider(this)
-            }
+        val locationProvider = projectionFactory.location(config, ::appendLog)
         appendLog(
             "Starting CarPlay controller at ${size.width}x${size.height} -> " +
                 "${airPlayConfig.main.widthPixels}x${airPlayConfig.main.heightPixels} " +
@@ -8632,6 +8490,8 @@ internal object CarPlayBackgroundSession {
     private var width = 0
     private var height = 0
     private var display: CarPlaySessionDisplay? = null
+
+    @Synchronized fun adoptable(): Snapshot? = if (stopping) null else snapshot()
 
     @Synchronized
     fun snapshot(): Snapshot? {

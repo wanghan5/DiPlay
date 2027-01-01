@@ -43,7 +43,7 @@ Environment secrets 按用途配置，已有值直接沿用。GitHub 不会从�
 把改动推送到自己的仓库后，在 [Actions](https://github.com/wanghan5/DiPlay/actions) 依次执行。
 
 1. **Deploy DiPlay update site**。确认能打开 `/admin/`。全新 KV 没有可供安装的版本，安装接口返回 503 属于预期。
-2. **Publish DiPlay update**。选择 stable，使用高于现有车机版本的版本号。工作流校验包名、签名、站点、PAL 类定义和两个认证文件。成功后先生成候选版本。
+2. **Publish DiPlay update**。选择 stable，使用高于现有车机版本的版本号。工作流校验包名、签名、站点、禁用的 SDK 包名和两个认证文件。成功后先生成候选版本。
 3. 完成实车验收后，在 `/admin/` 选择该版本，发布范围选“全量”，保存并设为当前版本。白名单和 alpha 版本不进入装车助手。等待约 60 秒后访问 `/api/v1/install-kits/camry-a/stable/latest`，确认 `apps` 仅有 `diplay`、包名正确且下载可用。
 4. 用已配置此域名的车机客户端检查对应通道，下载并校验签名、版本和安装结果。旧客户端更换域名时需要先安装新构建。
 
@@ -65,15 +65,13 @@ Environment secrets 按用途配置，已有值直接沿用。GitHub 不会从�
 
 ## 5. 本地验证
 
-本地构建通过 `-PdiplayUpdateApiBaseUrl=https://你的域名` 或环境变量 `UPDATE_API_BASE` 设置访问地址。未配置时使用保留的无效域名，避免把请求发给第三方。可用下列命令验证 PAL 入包，不需要认证文件。
+本地构建通过 `-PdiplayUpdateApiBaseUrl=https://你的域名` 或环境变量 `UPDATE_API_BASE` 设置访问地址。未配置时使用保留的无效域名，避免把请求发给第三方。可用下列命令验证调试构建，不需要认证文件。
 
 ```sh
-./gradlew -PdiplaySourceOnly=true -PdiplayVerifyPal=true :mobile:assembleDebug
+./gradlew -PdiplaySourceOnly=true :mobile:assembleDebug
 ```
 
-这个验证 APK 不含离线 CarPlay 认证资料。验证和正式构建默认使用本地 Camry 分支中的 `shared/libs/pal-client.jar`，无需配置 PAL 下载地址或安装爱趣听 APK。库中仅含 `com.tencent.tai.pal` 下的类，来自原构建流程筛选出的 PAL 依赖。公开推送含此库的提交前，请先确认再分发授权。
-
-如需替换 SDK，可在本地提供 `.private/vehicle-runtime-libs/pal-client.jar` 或 `.private/vehicle-runtime-assets/vehicle/pal-client.dex`，前者优先。构建会校验所选 SDK，并将入包用的库生成到 `shared/build/generated/pioneer/pal-client.jar`。实车验收见[方向盘](PIONEER_STEERING_WHEEL.md)和[播放保护](PIONEER_PLAYBACK_PROTECTION.md)。
+这个验证 APK 不含离线 CarPlay 认证资料。方向盘使用先锋系统服务，无需额外提供车机 SDK。实车验收见[方向盘](PIONEER_STEERING_WHEEL.md)和[播放保护](PIONEER_PLAYBACK_PROTECTION.md)。
 
 本地检查更新服务可用：
 

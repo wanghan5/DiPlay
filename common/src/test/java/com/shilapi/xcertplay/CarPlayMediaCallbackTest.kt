@@ -199,9 +199,9 @@ class CarPlayMediaCallbackTest {
     }
 
     @Test
-    fun palOwnsOnlyHardwareTrackKeysDuringTheVehicleSession() {
+    fun vehicleOwnsOnlyHardwareTrackKeysDuringTheVehicleSession() {
         var active = true
-        val media = CarPlayMediaCallback(vehicleOwnsTrackKeys = { active }) { index, _ -> sent += index }
+        val media = CarPlayMediaCallback(vehicleTrackKey = { _, _ -> active }) { index, _ -> sent += index }
         for (key in listOf(KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS)) {
             for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
                 org.junit.Assert.assertTrue(media.onMediaButtonEvent(button(KeyEvent(action, key))))

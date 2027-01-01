@@ -222,7 +222,7 @@
   <string name="settings_camry_apps_tencent_speech">تعطيل Tencent Voice</string>
   <string name="settings_camry_apps_tencent_speech_description">إيقاف Tencent Voice على وحدة السيارة. قد يؤثر ذلك على التنشيط والأوامر الصوتية الأصلية للسيارة.</string>
   <string name="settings_camry_apps_eom">تعطيل دليل المالك الإلكتروني</string>
-  <string name="settings_camry_apps_eom_description">يقوم دليل المالك الإلكتروني المدمج بتحميل شاشاته مسبقًا عند التشغيل مما يؤخر بدء التشغيل، لذا يكون معطلاً افتراضيًا. أثناء التعطيل، لن يتوفر الدليل وأوامر الصوت.</string>
+  <string name="settings_camry_apps_eom_description">لا يعطّل DiPlay دليل المالك الإلكتروني تلقائيًا. قد يؤدي تعطيله يدويًا إلى تقليل التحميل المسبق عند بدء التشغيل. لن يتوفر الدليل ولا ميزاته الصوتية أثناء تعطيله.</string>
   <string name="settings_camry_apps_enabled">مفعّل</string>
   <string name="settings_camry_apps_disabled">معطّل</string>
   <string name="settings_camry_apps_not_installed">غير مثبت</string>

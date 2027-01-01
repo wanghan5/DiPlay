@@ -8,6 +8,7 @@ import com.shilapi.xcertplay.WheelKeyLog
 import com.shilapi.xcertplay.inCall
 import com.shilapi.xcertplay.pioneer.CamryAdaptation
 import com.shilapi.xcertplay.pioneer.PioneerDebugRuntime
+import com.shilapi.xcertplay.pioneer.PioneerWheelInput
 import com.shilapi.xcertplay.airplay.CarPlayMediaButton
 import com.shilapi.xcertplay.media.CarPlayNowPlaying
 import com.shilapi.xcertplay.orchestration.CarPlayController
@@ -22,16 +23,23 @@ internal object DiPlayVehicleIntegration {
         val controller: CarPlayController,
         val runtime: VehicleMediaRuntime?,
         val voiceKey: CamryVoiceKey,
+        val trackKeys: CamryTrackKeys,
+        val wheel: PioneerWheelInput?,
         private val recovery: com.shilapi.xcertplay.PioneerMediaSourceRecovery?,
     ) : java.io.Closeable {
         override fun close() {
             controller.vehicleSessionListener = null
+            wheel?.close()
             runtime?.close()
             recovery?.close()
         }
     }
     @Volatile private var binding: Binding? = null
-    val ownsTrackKeys: Boolean get() = binding?.runtime?.hasActiveSession == true
+    fun trackKey(event: KeyEvent, index: Int): Boolean {
+        val current = binding ?: return false
+        val wheel = current.wheel ?: return false
+        return current.trackKeys.onKey(event, index, directReady = wheel.ready)
+    }
 
     fun voiceKey(event: KeyEvent, assigned: Boolean): Boolean? =
         binding?.voiceKey?.onAndroid(event, assigned)
@@ -56,19 +64,21 @@ internal object DiPlayVehicleIntegration {
             report = { WheelKeyLog.note(it); Log.i("DiPlay-Vehicle", it) },
         )
         val extension = try {
-            VehicleMediaRuntime.create(app, voiceKey::onPal, { input ->
-                val command = input.command
-                if (command == MediaCommand.PLAY && hasPhoneAudio() && com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.current().blockCompanionPlay) {
-                    PioneerDebugRuntime.log(app,
-                        "Audio playback: companion PLAY ignored during telephony")
-                    true
-                } else next.sendMediaButton(when (command) {
-                    MediaCommand.PLAY -> CarPlayMediaButton.PLAY
-                    MediaCommand.PAUSE -> CarPlayMediaButton.PAUSE
-                    MediaCommand.NEXT -> CarPlayMediaButton.NEXT
-                    MediaCommand.PREVIOUS -> CarPlayMediaButton.PREVIOUS
-                }, input.source.id)
-            }, { message ->
+            VehicleMediaRuntime.create(app,
+                onFactoryPause = { owner, at -> recovery?.factoryPlayerPaused(owner, at) },
+                sendCommand = { input ->
+                    val command = input.command
+                    if (command == MediaCommand.PLAY && hasPhoneAudio() && com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.current().blockCompanionPlay) {
+                        PioneerDebugRuntime.log(app,
+                            "Audio playback: companion PLAY ignored during telephony")
+                        true
+                    } else next.sendMediaButton(when (command) {
+                        MediaCommand.PLAY -> CarPlayMediaButton.PLAY
+                        MediaCommand.PAUSE -> CarPlayMediaButton.PAUSE
+                        MediaCommand.NEXT -> CarPlayMediaButton.NEXT
+                        MediaCommand.PREVIOUS -> CarPlayMediaButton.PREVIOUS
+                    }, input.source.id)
+            }, report = { message ->
                 Log.e("DiPlay-Vehicle", message)
                 PioneerDebugRuntime.log(app, message)
             })
@@ -76,11 +86,29 @@ internal object DiPlayVehicleIntegration {
             recovery?.close()
             throw error
         }
-        binding = Binding(next, extension, voiceKey, recovery)
-        next.vehicleSessionListener = extension?.let { selected ->
-            { token, active ->
-                selected.sessionChanged(token, active)
-                if (active) selected.nowPlaying(snapshot(next.nowPlayingSnapshot()))
+        val trackKeys = CamryTrackKeys(
+            session = next::activeSessionIdentity,
+            calling = { inCall(app) || hasPhoneAudio() },
+            send = { command -> next.sendWheelButton(command.index, command.source.id, command.session) },
+        )
+        val wheel = if (CamryAdaptation.enabled()) PioneerWheelInput(
+            onKey = { input ->
+                next.activeSessionIdentity() === input.session && when (input.button) {
+                    PioneerWheelInput.Button.VOICE -> voiceKey.onDirect(input.event, input.registration)
+                    PioneerWheelInput.Button.NEXT ->
+                        trackKeys.onKey(input.event, CarPlayMediaButton.NEXT, input.registration)
+                    PioneerWheelInput.Button.PREVIOUS ->
+                        trackKeys.onKey(input.event, CarPlayMediaButton.PREVIOUS, input.registration)
+                }
+            },
+            report = { message -> Log.i("DiPlay-Vehicle", message) },
+        ) else null
+        binding = Binding(next, extension, voiceKey, trackKeys, wheel, recovery)
+        if (extension != null || wheel != null) {
+            next.vehicleSessionListener = { token, active ->
+                wheel?.sessionChanged(token, active)
+                extension?.sessionChanged(token, active)
+                if (active) extension?.nowPlaying(snapshot(next.nowPlayingSnapshot()))
             }
         }
         next.activeSessionIdentity()?.let { next.vehicleSessionListener?.invoke(it, true) }

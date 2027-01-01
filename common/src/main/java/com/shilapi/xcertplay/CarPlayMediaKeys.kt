@@ -577,7 +577,7 @@ internal object CarPlayMediaKeys {
     }
 
     private val callback = CarPlayMediaCallback(
-        vehicleOwnsTrackKeys = { com.shilapi.xcertplay.vehicle.DiPlayVehicleIntegration.ownsTrackKeys },
+        vehicleTrackKey = com.shilapi.xcertplay.vehicle.DiPlayVehicleIntegration::trackKey,
         experimentalDiLink3Keys = { appContext?.let(BydOutputSettings::carPlayCallControls) == true },
         longPressSeek = { appContext?.let(AirPlayPersistence::loadWheelLongPressSeek) == true },
         seek = ::seek,
@@ -721,7 +721,7 @@ internal class CarPlayMediaCallback(
     private val notUsed: (source: String) -> Unit = {},
     private val notUsedReleased: (source: String, timing: String) -> Unit = { _, _ -> },
     private val uptime: () -> Long = SystemClock::uptimeMillis,
-    private val vehicleOwnsTrackKeys: () -> Boolean = { false },
+    private val vehicleTrackKey: (KeyEvent, Int) -> Boolean = { _, _ -> false },
     private val send: (index: Int, source: String) -> Unit,
 ) : MediaSession.Callback() {
     private val unusedTiming = KeyHoldTiming<Int>(uptime)
@@ -744,7 +744,8 @@ internal class CarPlayMediaCallback(
             }
             return super.onMediaButtonEvent(mediaButtonIntent)
         }
-        if (vehicleOwnsTrackKeys() && (index == CarPlayMediaButton.NEXT || index == CarPlayMediaButton.PREVIOUS)) return true
+        if ((index == CarPlayMediaButton.NEXT || index == CarPlayMediaButton.PREVIOUS) &&
+            vehicleTrackKey(event, index)) return true
         if (press) send(index, KeyEvent.keyCodeToString(event.keyCode))
         return true
     }

@@ -36,12 +36,6 @@ object CarMicTestRecorder {
 
     fun isRunning(): Boolean = worker != null
 
-    /** Load/bind the provisioned PAL SDK before asking the driver to speak; no microphone acquired. */
-    fun preparePal(context: Context) {
-        check(PioneerUsbPolicy.matchesDevice()) { "PAL 仅支持已验证先锋车机" }
-        com.shilapi.xcertplay.vehicle.adapters.pioneer.PalSteeringWheelInputAdapter.audioServiceForTest(context.applicationContext)
-    }
-
     fun snapshot(): JSONObject = JSONObject(state.toString())
 
     fun start(
@@ -52,13 +46,11 @@ object CarMicTestRecorder {
         sourceName: String = "MIC",
         gainDb: Int = 0,
         voiceEffects: Boolean = false,
-        palMicType: Int = 0,
         report: (String) -> Unit = {},
     ): JSONObject {
         require(sampleRate in setOf(16_000, 32_000, 48_000))
         require(sourceName in setOf("MIC", "VOICE_RECOGNITION", "VOICE_COMMUNICATION"))
         require(gainDb in 0..18)
-        require(palMicType in setOf(0, 200, 230))
         synchronized(lock) {
             if (worker != null) return snapshot()
             val app = context.applicationContext
@@ -74,7 +66,7 @@ object CarMicTestRecorder {
                 .put("source", sourceName)
             val experimentLease = com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.hold()
             val next = Thread({
-                try { record(app, part, durationMs, sampleRate, communicationMode, sourceName, gainDb, voiceEffects, palMicType, safeReport) }
+                try { record(app, part, durationMs, sampleRate, communicationMode, sourceName, gainDb, voiceEffects, safeReport) }
                 finally { experimentLease.close() }
             }, "car-mic-test").apply {
                 isDaemon = true
@@ -90,7 +82,7 @@ object CarMicTestRecorder {
         worker?.takeUnless { it === Thread.currentThread() }?.let { it.join(2_500) }
     }
 
-    private fun record(app: Context, part: File, targetMs: Long, sampleRate: Int, communicationMode: Boolean, sourceName: String, gainDb: Int, voiceEffects: Boolean, palMicType: Int, report: (String) -> Unit) {
+    private fun record(app: Context, part: File, targetMs: Long, sampleRate: Int, communicationMode: Boolean, sourceName: String, gainDb: Int, voiceEffects: Boolean, report: (String) -> Unit) {
         val manager = checkNotNull(app.getSystemService(AudioManager::class.java)) {
             "AudioManager unavailable"
         }
@@ -99,7 +91,6 @@ object CarMicTestRecorder {
         var recorder: AudioRecord? = null
         var output: RandomAccessFile? = null
         var lease: PioneerMicrophoneLease? = null
-        var palLease: PioneerPalMicTestLease? = null
         var directController: Any? = null
         var directToken = false
         var gate = "unavailable"
@@ -129,11 +120,8 @@ object CarMicTestRecorder {
             }
             output = out
 
-            if (palMicType != 0) palLease = PioneerPalMicTestLease.acquire(app, palMicType, report, { !stopRequested }) { stopRequested = true }
-            else lease = PioneerMicrophoneLease.acquire(app.packageName, report)
-            if (palLease != null) {
-                gate = "pal-$palMicType"
-            } else if (lease != null) {
+            lease = PioneerMicrophoneLease.acquire(app.packageName, report)
+            if (lease != null) {
                 gate = "wired-session"
             } else {
                 check(PioneerUsbPolicy.matchesDevice()) {
@@ -344,7 +332,6 @@ object CarMicTestRecorder {
             effects.forEach { runCatching { it.release() } }
             runCatching { recorder?.release() }
             runCatching { lease?.close() }
-            runCatching { palLease?.close() }
             if (directToken) runCatching {
                 val controller = directController ?: return@runCatching
                 val type = controller.javaClass

@@ -38,6 +38,32 @@ class VehicleMediaFocusRecoveryTest {
             .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build(), 8192, AudioTrack.MODE_STREAM,
         AudioManager.AUDIO_SESSION_ID_GENERATE)
 
+    @Test fun nativePhoneAndCarPlayCallsTakePriorityOverSiri() {
+        val policy = PioneerCapturePolicy
+        for (mode in listOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_RINGTONE)) {
+            for (call in listOf(false, true)) {
+                assertEquals(PioneerCapturePolicy.Decision.YIELD, policy.decide(call, false, mode))
+            }
+        }
+        assertEquals(PioneerCapturePolicy.Decision.YIELD, policy.decide(false, true, AudioManager.MODE_NORMAL))
+        assertEquals(PioneerCapturePolicy.Decision.YIELD, policy.decide(false, false, AudioManager.MODE_IN_COMMUNICATION))
+        assertEquals(PioneerCapturePolicy.Decision.REPLACE_ASSISTANT, policy.decide(true, true, AudioManager.MODE_NORMAL))
+        assertEquals(PioneerCapturePolicy.Decision.START, policy.decide(false, false, AudioManager.MODE_NORMAL))
+    }
+
+    @Test fun navigationAndAssistantRequestsPreventRecoveryEvenOnSharedFocusBus() {
+        for (channel in listOf(AudioChannel.NAVIGATION, AudioChannel.ASSISTANT)) {
+            val c = coordinator()
+            val t = track()
+            try {
+                c.acquire(t, channel, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).build())
+                assertFalse(c.recoverVehicleMedia())
+                c.release(t)
+                assertTrue(c.recoverVehicleMedia())
+            } finally { c.close(); t.release() }
+        }
+    }
+
     @Test fun temporaryRequestExpiresWhenNoStreamArrives() {
         val c = coordinator()
         try {

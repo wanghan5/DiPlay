@@ -178,7 +178,7 @@ adb install -r artifacts/DiPlay-HUD-ADB-20261101-debug.apk
 
 首轮实车日志没有连续完全相同的报文，但同一转向几乎每秒随米数变化重发完整 Meter 引导，个别间隔约 200 ms；用户观察到 HUD 持续闪烁。当前采用 500 ms 合并窗口，按转向索引、方向和道路识别新指引；同一路口仅按距离档位推进，至少间隔 3 秒，忽略小幅距离回跳。距离档位按远近使用 500/100/50/25/10 米，Meter 保留实际下发时的米数。导航清除不受距离限频影响。
 
-`navigationHud.inputDistanceMeters` 为最新解析距离，`distanceMeters` 为最后成功下发距离，`suppressedUpdates` 记录被合并/抑制的刷新次数。真实日志回放使用已编译的策略类，将原 64 次下发缩减为 16 次，验证同一路口间隔至少 3 秒。编译通过；软件限频不等同于实屏闪烁已消除，仍须结合现场反馈。最新包为 `artifacts/DiPlay-HUD-FlickerFix-20261102-debug.apk`，包含 PAL 直连切歌策略。
+`navigationHud.inputDistanceMeters` 为最新解析距离，`distanceMeters` 为最后成功下发距离，`suppressedUpdates` 记录被合并/抑制的刷新次数。真实日志回放使用已编译的策略类，将原 64 次下发缩减为 16 次，验证同一路口间隔至少 3 秒。编译通过；软件限频不等同于实屏闪烁已消除，仍须结合现场反馈。当时的验证包为 `artifacts/DiPlay-HUD-FlickerFix-20261102-debug.apk`。
 
 防连续刷新版本已于 2026-11-02 覆盖安装实车并恢复无线 CarPlay。首轮现场采集中，新策略抑制 245 次细微刷新；抽取本次进程记录，14 次有效输出的同一路口最小间隔为 3025 ms，SDK 失败与队列溢出均为 0。表明软件节流已生效；HUD 实屏闪烁是否完全消失尚未再次确认。采集与 Mac 防休眠、防黑屏继续保持。
 

@@ -1063,7 +1063,15 @@ class CarPlayController(
             com.shilapi.xcertplay.pioneer.PioneerUsbPolicy.enabled(appContext) &&
             !com.shilapi.xcertplay.pioneer.PioneerMediaControlSettings.acceptsPlayback(appContext)
 
-    fun sendMediaButton(index: Int, source: String): Boolean {
+    fun sendMediaButton(index: Int, source: String): Boolean = enqueueMediaButton(index, source, null)
+
+    /** Wheel gestures belong to the session in which the physical press began. */
+    fun sendWheelButton(index: Int, source: String, expectedSession: Any): Boolean =
+        enqueueMediaButton(index, source, expectedSession)
+
+    private fun enqueueMediaButton(index: Int, source: String, expectedSession: Any?): Boolean {
+        val session = activeSession
+        if (expectedSession != null && (session !== expectedSession || session.isClosed)) return false
         runCatching { manualMediaControlListener?.invoke() }
         val safeSource = source.take(80).replace(Regex("[^A-Za-z0-9_.:-]"), "_")
         if (closed) {
@@ -1076,12 +1084,12 @@ class CarPlayController(
             return true
         }
         val revision = mediaIntentRevision.incrementAndGet()
-        val session = activeSession
         audioControlLog("command=$index source=$safeSource revision=$revision phonePlaying=${nowPlayingSnapshot().playing} outcome=${if (session == null) "rejected_no_session" else "enqueue"}")
         if (session == null) return false
         return try {
             if ((LocalConnectionExperiments.TOUCH_COALESCING || com.shilapi.xcertplay.pioneer.PioneerDebugRuntime.touchCoalescingComparisonEnabled)) pioneerTouchQueue.barrier()
             touchExecutor.execute {
+                if (activeSessionIdentity() !== session) return@execute
                 if (blocksVehiclePlayback(index, safeSource)) {
                     audioControlLog("command=$index source=$safeSource revision=$revision outcome=ignored_vehicle_playback_disabled")
                     return@execute
@@ -3231,6 +3239,8 @@ class CarPlayController(
             }
 
             override fun onSessionActive(session: AirPlaySession) {
+                // Snapshot before taking the controller lock: the sink owns its own locks.
+                val initialScreen = mainScreenOutput()
                 var acceptedDiagnostics: WirelessStartupDiagnostics? = null
                 try {
                     handleSessionActive(session, acceptLocked = {
@@ -3239,6 +3249,7 @@ class CarPlayController(
                             modules.markReady(WirelessModule.SESSION)
                             // Only this generation may activate its proof or finish its observer.
                             wirelessConnectionProof.activate(generation, session)
+                            wirelessConnectionProof.observeScreen(generation, session, initialScreen)
                             acceptedDiagnostics = wirelessDiagnostics?.also { it.sessionActive() }
                             pioneerWirelessAdaptation?.let { com.shilapi.xcertplay.pioneer.PioneerWiredSession.controlAccepted(it.id) }
                             vehicleWirelessStep(ConnectionStep.WIRELESS_JOIN,generation)
@@ -3465,20 +3476,24 @@ class CarPlayController(
     }
 
     private fun handleWirelessHandoffTimeout(generation: Int) {
-        if (pioneerVehicleWireless) return handlePioneerHandoffTimeout(generation)
-        // Asked before taking the lock: the media sink takes its own locks.
         val screen = mainScreenOutput()
         synchronized(wirelessResourceLock) {
-            if (closed || phase != Phase.WIRELESS || generation != wirelessGeneration.get() || wirelessFailureReported.get() ||
-                !wirelessHandoffRequested.get() || wirelessActiveReported.get() || wirelessTunnelReady.get()) {
-                return
-            }
-            // Session establishment alone also occurs on black-screen failures. A rendered frame
-            // proves that projection is usable when the optional tunneled control is absent; while
-            // CarPlay has been hidden all session no frame can render, and audio or main-screen
-            // video from the iPhone proves it (#1215).
+            if (isStaleWirelessRun(generation)) return
             val session = activeSession
-            if (wirelessSessionUsable(generation, screen)) {
+            if (pioneerVehicleWireless) {
+                if (session == null || session.isClosed) return
+                // The service can negotiate without a Surface. Once one was attached, actual
+                // rendering is required even if a previous hidden keep-alive accepted audio.
+                if (!wirelessConnectionProof.hasMediaProof(generation, session,
+                        session.hasReceivedAudio, session.hasReceivedMainVideo, screen)) {
+                    failAirPlayStartup(generation, WirelessStartupFailure.AIRPLAY_FIRST_FRAME_TIMEOUT,
+                        "AirPlay session has no usable main-screen output or background media",
+                        WIRELESS_HANDOFF_TIMEOUT_MILLIS)
+                    return
+                }
+            } else if (!wirelessHandoffRequested.get()) return
+            if (wirelessActiveReported.get() || wirelessTunnelReady.get()) return
+            if (pioneerVehicleWireless || wirelessSessionUsable(generation, screen)) {
                 if (!wirelessActiveReported.compareAndSet(false, true)) return
                 wirelessHandoffFellBack.set(true)
                 val proof = when {
@@ -3515,43 +3530,6 @@ class CarPlayController(
         )
     }
 
-
-    /** The user's grace period before Bluetooth is suspended: 5–30 s, 10 s by default. */
-    private fun handlePioneerHandoffTimeout(generation: Int) {
-        val timedOut = synchronized(wirelessResourceLock) {
-            if (isStaleWirelessRun(generation)) return
-            val rendered = activeSession != null && wirelessConnectionProof.hasRenderedFrame(generation)
-            if (pioneerVehicleWireless) {
-                if (activeSession?.isClosed != false) return
-                if (!rendered) {
-                    failAirPlayStartup(generation, WirelessStartupFailure.AIRPLAY_FIRST_FRAME_TIMEOUT,
-                        "AirPlay session activated without a rendered CarPlay frame", WIRELESS_HANDOFF_TIMEOUT_MILLIS)
-                    return
-                }
-            } else if (!wirelessHandoffRequested.get()) {
-                return
-            }
-            if (wirelessActiveReported.get() || wirelessTunnelReady.get()) return
-            // A rendered frame proves projection works when optional tunneled control is absent.
-            if (rendered) {
-                if (!wirelessActiveReported.compareAndSet(false, true)) return@synchronized false
-                wirelessHandoffFellBack.set(true)
-                // Keep Bluetooth iAP2 until the tunnel actually takes over.
-                debugLog("wireless handoff fallback after rendered video; tunnel iAP2 unavailable; " +
-                    "preserving AirPlay and keeping the Bluetooth bootstrap for iAP2 control")
-                onStatus(CarPlayStatus.WirelessActiveFallback, generation)
-                false
-            } else true
-        }
-        if (timedOut) {
-            debugLog("wireless handoff timed out waiting for tunnel iAP2 readiness")
-            // Preserve synchronous timeout reporting, without holding the state monitor during IPC.
-            connectionProgress?.recordFailure(com.shilapi.xcertplay.orchestration.progress.ConnectionFailure(
-                "wireless_join_timeout", "wireless-join", "stage_deadline", WIRELESS_HANDOFF_TIMEOUT_MILLIS))
-            closeWirelessStack(generation = generation)
-            fail(com.shilapi.xcertplay.orchestration.progress.ConnectionTimeoutException("wireless-join", WIRELESS_HANDOFF_TIMEOUT_MILLIS, message = "Wireless CarPlay handoff timed out waiting for tunnel iAP2"), generation)
-        }
-    }
 
     private fun failAirPlayStartup(generation: Int, reason: WirelessStartupFailure, message: String, timeoutMillis: Long) {
         synchronized(wirelessResourceLock) {

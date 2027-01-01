@@ -17,11 +17,13 @@ internal class PioneerPlaybackGuardClient(
     private val worker: ScheduledExecutorService,
     private val current: () -> Boolean,
     private val lost: () -> Unit,
+    private val onPaused: (Long) -> Unit,
     private val report: (String) -> Unit,
 ) : LocalPlaybackGuardClient {
     private val token = UUID.randomUUID().toString()
     private var renewal: ScheduledFuture<*>? = null
     private var previousStatus: String? = null
+    private var reportedPause = 0L
     private var started = false
 
     override fun acquire(): Boolean {
@@ -43,6 +45,11 @@ internal class PioneerPlaybackGuardClient(
         val status = "sessions=${response.getInt("sessions")} pausesRequested=${response.getLong("pauses")}"
         if (previousStatus != status) report("Vehicle: WeCarFlow media listener $status")
         previousStatus = status
+        val pausedAt = response.optLong("pausedAt")
+        if (pausedAt > reportedPause && current()) {
+            reportedPause = pausedAt
+            if (SystemClock.elapsedRealtime() - pausedAt in 0..(RENEW_MS + REQUEST_MS)) onPaused(pausedAt)
+        }
         true
     }.getOrElse {
         report("Vehicle: WeCarFlow media listener $action unavailable: ${it.message}")

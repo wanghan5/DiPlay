@@ -57,9 +57,7 @@ export function displayVersion(manifest: UpdateManifest): string {
 }
 
 export function displayShortVersion(manifest: UpdateManifest): string {
-  const versionName = manifest.versionName?.trim() ?? '';
-  const adaptationVersion = versionName.match(/(?:^|_)(\d+\.\d+\.\d+)$/)?.[1];
-  return adaptationVersion || manifest.version;
+  return manifest.version;
 }
 
 export function formatUpdateSize(bytes?: number): string {

@@ -4,6 +4,38 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PioneerSourceRecoveryPolicyTest {
+    private fun PioneerSourceRecoveryPolicy.sample(source: Int, playing: Boolean, media: Boolean, at: Long,
+        interrupted: Boolean = false, pausedAt: Long? = null) =
+        sample(PioneerSourceRecoveryPolicy.Observation(source, playing, media, at, interrupted, pausedAt))
+
+    @Test fun confirmedFactoryPauseOnAnUnchangedSourceOnlyRestoresFocusOnce() {
+        val p = PioneerSourceRecoveryPolicy()
+        p.sample(300, true, true, 100)
+        assertNull(p.sample(300, true, true, 1000, pausedAt = 600))
+        assertNull(p.sample(300, true, true, 1699))
+        assertEquals(PioneerSourceRecoveryPolicy.Action.FOCUS, p.sample(300, true, true, 1700))
+        assertNull(p.sample(300, true, true, 3500))
+    }
+
+    @Test fun interruptionsNeverTurnFactoryPauseIntoPlay() {
+        for (interrupted in listOf(true, false)) {
+            val p = PioneerSourceRecoveryPolicy()
+            p.sample(300, true, true, 100)
+            p.sample(300, true, true, 500, pausedAt = 400)
+            assertNull(p.sample(300, true, interrupted, 900, interrupted = interrupted))
+            assertNull(p.sample(300, true, false, 3000))
+            assertNull(p.sample(300, true, true, 4000, pausedAt = 400))
+            assertNull(p.sample(300, true, true, 6000))
+        }
+    }
+
+    @Test fun priorityAudioCancelsSourceRecoveryEvenWhenCallEndsBeforeDeadline() {
+        val p = departed()
+        p.sample(300, true, false, 1500)
+        p.sample(300, true, false, 1600, interrupted = true)
+        assertNull(p.sample(300, true, false, 4000))
+    }
+
     private fun departed() = PioneerSourceRecoveryPolicy().apply {
         sample(300, true, true, 0)
         sample(205, true, true, 500)

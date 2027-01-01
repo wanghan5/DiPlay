@@ -235,8 +235,7 @@ class CarMicTestActivity : Activity() {
             communicationMode = intent.getStringExtra("captureMode") == "COMMUNICATION",
             sourceName = intent.getStringExtra("captureSource") ?: "MIC",
             gainDb = intent.getIntExtra("gainDb", 0),
-            voiceEffects = intent.getBooleanExtra("voiceEffects", false),
-            palMicType = intent.getIntExtra("palMicType", 0)) { line ->
+            voiceEffects = intent.getBooleanExtra("voiceEffects", false)) { line ->
             PioneerDebugRuntime.log(applicationContext, line)
         }
         if (result.optString("state") == "failed") {
@@ -395,24 +394,6 @@ class CarMicTestActivity : Activity() {
                     requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_RECORD_AUDIO)
                 } else beginGuidedRecording()
             }.show()
-        if (intent.getIntExtra("palMicType", 0) != 0 && replay.isEmpty()) {
-            val dialog = guidedDialog!!
-            setGuidedPhase("preparing")
-            dialog.setTitle("正在准备车机麦克风，请稍候")
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
-            Thread({
-                val prepared = runCatching { CarMicTestRecorder.preparePal(applicationContext) }
-                handler.post {
-                    if (guidedPhase == "preparing" && guidedDialog === dialog && dialog.isShowing && !isFinishing) {
-                        prepared.onSuccess {
-                            setGuidedPhase("waiting-confirmation")
-                            dialog.setTitle("麦克风已就绪 · 准备录音 5 秒")
-                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
-                        }.onFailure { failGuidedTest(it.message ?: "车机麦克风服务不可用") }
-                    }
-                }
-            }, "mic-test-pal-prepare").apply { isDaemon = true; start() }
-        }
     }
 
     private fun beginGuidedRecording() {
@@ -576,7 +557,6 @@ class CarMicTestActivity : Activity() {
             .put("captureSource", intent.getStringExtra("captureSource") ?: "MIC")
             .put("gainDb", intent.getIntExtra("gainDb", 0))
             .put("voiceEffects", intent.getBooleanExtra("voiceEffects", false))
-            .put("palMicType", intent.getIntExtra("palMicType", 0))
             .put("playbackStream", intent.getIntExtra("playbackStream", defaultPlaybackStream()))
             .put("standardPlayback", intent.getBooleanExtra("standardPlayback", false))
             .put("stereoPlayback", intent.getBooleanExtra("stereoPlayback", true))

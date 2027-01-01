@@ -2,7 +2,6 @@ package com.shilapi.xcertplay.vehicle
 
 import android.view.KeyEvent
 import android.view.ViewConfiguration
-import com.shilapi.xcertplay.vehicle.api.WheelCommand.VoiceHold
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +27,11 @@ class CamryVoiceKeyTest {
             if (up) KeyEvent.ACTION_UP else KeyEvent.ACTION_DOWN, code,
             if (!up && duration > 0) 1 else 0, 0, 1, 1, flags), assigned)
 
+    private val listener = Any()
+    private fun direct(start: Long, duration: Long? = null, registration: Any = listener) =
+        keys.onDirect(KeyEvent(start, start + (duration ?: 0),
+            if (duration == null) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, 570, 0), registration)
+
     @Test fun passShortAndUnrelatedKeysThroughBothAndroidRoutes() {
         assertNull(key(code = KeyEvent.KEYCODE_MEDIA_NEXT))
         repeat(2) { assertEquals(false, key()) }
@@ -35,20 +39,22 @@ class CamryVoiceKeyTest {
         assertTrue(requests.isEmpty())
     }
 
-    @Test fun androidLongRepeatClaimsReleaseAndMergesPal() {
+    @Test fun androidLongRepeatClaimsReleaseAndMergesDirectInput() {
         assertEquals(false, key())
         assertEquals(true, key(duration = 50, flags = KeyEvent.FLAG_LONG_PRESS))
         assertEquals(true, key(duration = hold))
-        keys.onPal(owner, VoiceHold(100, 100 + hold))
+        direct(100)
+        direct(100, hold)
         assertEquals(true, key(up = true, duration = hold * 3))
         assertEquals(listOf(owner), requests)
     }
 
-    @Test fun palFirstAlsoConsumesTheAndroidRelease() {
+    @Test fun directFirstAlsoConsumesTheAndroidRelease() {
         key()
-        keys.onPal(owner, VoiceHold(100, 100 + hold))
+        direct(100)
+        direct(100, hold)
         assertEquals(true, key(up = true, duration = hold + 1))
-        keys.onPal(owner, VoiceHold(100, 101 + hold))
+        direct(100, hold + 1)
         assertEquals(listOf(owner), requests)
     }
 
@@ -62,37 +68,59 @@ class CamryVoiceKeyTest {
 
     @Test fun cancelledPressOrUnavailableSessionNeverTriggers() {
         key()
+        direct(100)
         assertEquals(false, key(up = true, duration = hold, flags = KeyEvent.FLAG_CANCELED))
-        keys.onPal(owner, VoiceHold(100, 100 + hold))
+        assertFalse(direct(100, hold))
         session = null
         key(start = 2000)
         session = owner
         assertEquals(false, key(up = true, start = 2000, duration = hold))
+        direct(4000)
         key(start = 4000)
         session = Any()
         assertEquals(false, key(up = true, start = 4000, duration = hold))
-        keys.onPal(owner, VoiceHold(4000, 4000 + hold))
+        direct(4000, hold)
         assertTrue(requests.isEmpty())
     }
 
-    @Test fun missingAndroidReleaseDoesNotSuppressTheNextPalPress() {
+    @Test fun missingAndroidReleaseDoesNotSuppressTheNextDirectPress() {
         key()
         assertEquals(true, key(duration = hold))
-        keys.onPal(owner, VoiceHold(100, 100 + hold))
+        direct(100)
+        direct(100, hold)
         android.os.SystemClock.sleep(hold)
-        keys.onPal(owner, VoiceHold(200 + hold, 200 + hold * 2))
+        direct(200 + hold)
+        direct(200 + hold, hold)
         assertEquals(listOf(owner, owner), requests)
     }
 
     @Test fun callsAndDisabledModeLeaveNativeActionsAlone() {
         key()
         calling = true
-        keys.onPal(owner, VoiceHold(100, 100 + hold))
+        direct(100)
+        direct(100, hold)
         assertEquals(false, key(up = true, duration = hold))
         calling = false
         enabled = false
         assertNull(key())
-        keys.onPal(owner, VoiceHold(2000, 2000 + hold))
+        direct(2000)
+        direct(2000, hold)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun bothAndroidCopiesOfLongReleaseAreConsumedWithoutReopeningNativeVoice() {
+        key()
+        repeat(2) { assertEquals(true, key(up = true, duration = hold)) }
+        assertEquals(listOf(owner), requests)
+        key(start = 3000)
+        assertEquals(false, key(up = true, duration = 20, start = 3000))
+    }
+
+    @Test fun shortAndCrossRegistrationReleasesPassThrough() {
+        assertFalse(direct(100))
+        assertFalse(direct(100, hold - 1))
+        assertFalse(direct(2000))
+        assertFalse(direct(2000, hold, Any()))
         assertTrue(requests.isEmpty())
     }
 

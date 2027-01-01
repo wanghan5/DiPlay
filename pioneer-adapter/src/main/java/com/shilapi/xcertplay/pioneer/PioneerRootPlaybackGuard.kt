@@ -53,6 +53,7 @@ internal class PioneerRootPlaybackGuard(private val context: Context, private va
         return JSONObject().put("listening", current != null)
             .put("sessions", current?.targets?.size ?: 0)
             .put("pauses", current?.pauses ?: 0)
+            .put("pausedAt", current?.confirmedPauseAt ?: 0L)
     }
 
     @Synchronized
@@ -67,6 +68,7 @@ internal class PioneerRootPlaybackGuard(private val context: Context, private va
         private val handler = Handler(thread.looper)
         val targets = mutableMapOf<MediaSession.Token, Target>()
         var pauses = 0L
+        var confirmedPauseAt = 0L
         private var until = 0L
         private val expire = Runnable {
             synchronized(this@PioneerRootPlaybackGuard) {
@@ -125,7 +127,12 @@ internal class PioneerRootPlaybackGuard(private val context: Context, private va
             private var requested = false
             override fun onPlaybackStateChanged(state: PlaybackState?) = event {
                 if (targets[controller.sessionToken] === this) {
-                    if (state?.state != PlaybackState.STATE_PLAYING) requested = false
+                    // A request alone does not mean the factory player yielded. Confirm the
+                    // callback against the current state before notifying the app on renewal.
+                    if (requested && state?.state == PlaybackState.STATE_PAUSED &&
+                        controller.playbackState?.state == PlaybackState.STATE_PAUSED) {
+                        confirmedPauseAt = SystemClock.elapsedRealtime()
+                    }
                     inspect()
                 }
             }
@@ -137,8 +144,9 @@ internal class PioneerRootPlaybackGuard(private val context: Context, private va
                 val playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING
                 if (!playing) requested = false
                 if (playing && !requested && live()) {
-                    controller.transportControls.pause()
+                    confirmedPauseAt = 0L
                     requested = true
+                    controller.transportControls.pause()
                     pauses++
                 }
             }

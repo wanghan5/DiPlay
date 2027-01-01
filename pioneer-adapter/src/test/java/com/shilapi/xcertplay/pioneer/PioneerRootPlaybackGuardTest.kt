@@ -101,8 +101,15 @@ class PioneerRootPlaybackGuardTest {
         val callback = requireNotNull(factory.callback)
         callback.onPlaybackStateChanged(factory.getPlaybackState())
         assertEquals(1, factory.pauses)
+        assertEquals(0L, guard.handle(request("RENEW")).getLong("pausedAt"))
+        android.os.SystemClock.sleep(5)
         factory.playing = false
         callback.onPlaybackStateChanged(factory.getPlaybackState())
+        val confirmed = guard.handle(request("RENEW")).getLong("pausedAt")
+        assertTrue(confirmed > 0L)
+        android.os.SystemClock.sleep(5)
+        callback.onPlaybackStateChanged(factory.getPlaybackState())
+        assertEquals(confirmed, guard.handle(request("RENEW")).getLong("pausedAt"))
         factory.playing = true
         callback.onPlaybackStateChanged(factory.getPlaybackState())
         assertEquals(2, factory.pauses)

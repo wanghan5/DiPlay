@@ -9,6 +9,8 @@ internal class PioneerSourceRecoveryPolicy {
     private var armed = false
     private var dueAt: Long? = null
     private var attempts = 0
+    private var stableMediaSince: Long? = null
+    private var focusOnly = false
 
     fun reset() {
         source = null
@@ -17,9 +19,29 @@ internal class PioneerSourceRecoveryPolicy {
         cancel()
     }
 
-    fun cancel() { armed = false; dueAt = null; attempts = 0 }
+    fun cancel() {
+        armed = false
+        dueAt = null
+        attempts = 0
+        stableMediaSince = null
+        focusOnly = false
+    }
 
-    fun sample(nextSource: Int, playing: Boolean, mediaActive: Boolean, nowMs: Long): Action? {
+    data class Observation(
+        val source: Int,
+        val playing: Boolean,
+        val mediaActive: Boolean,
+        val nowMs: Long,
+        val interrupted: Boolean = false,
+        val factoryPausedAt: Long? = null,
+    )
+
+    fun sample(observation: Observation): Action? {
+        val (nextSource, playing, mediaActive, nowMs, interrupted, factoryPausedAt) = observation
+        if (interrupted) {
+            reset()
+            return null
+        }
         val previousSource = source
         if (previousSource == MEDIA_SOURCE && nextSource != MEDIA_SOURCE) {
             cancel()
@@ -32,6 +54,20 @@ internal class PioneerSourceRecoveryPolicy {
         source = nextSource
         previousPlaying = playing
         previousMedia = mediaActive
+        if (nextSource != MEDIA_SOURCE || !playing || !mediaActive) {
+            stableMediaSince = null
+            if (focusOnly) cancel()
+        } else {
+            val since = stableMediaSince
+            if (since == null) stableMediaSince = nowMs
+            // Never synthesize PLAY from another app pausing. The phone must have been
+            // streaming on the same source throughout the observed interruption.
+            if (since != null && factoryPausedAt != null && factoryPausedAt in since..nowMs && !armed) {
+                armed = true
+                focusOnly = true
+                dueAt = nowMs + SETTLE_MS
+            }
+        }
         if (nextSource != MEDIA_SOURCE) return null
         val due = dueAt ?: return null
         if (!armed || nowMs < due) return null

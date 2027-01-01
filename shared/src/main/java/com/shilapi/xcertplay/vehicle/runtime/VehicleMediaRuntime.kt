@@ -1,15 +1,12 @@
 package com.shilapi.xcertplay.vehicle.runtime
 
 import android.content.Context
-import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import com.shilapi.xcertplay.vehicle.adapters.pioneer.CeamInstrumentMediaSink
-import com.shilapi.xcertplay.vehicle.adapters.pioneer.PalSteeringWheelInputAdapter
 import com.shilapi.xcertplay.vehicle.adapters.pioneer.PioneerPlaybackGuardClient
 import com.shilapi.xcertplay.vehicle.adapters.wecarflow.QQMusicPlaybackGuardClient
 import com.shilapi.xcertplay.vehicle.api.LocalPlaybackGuardClient
-import com.shilapi.xcertplay.vehicle.api.WheelCommand
 import com.shilapi.xcertplay.vehicle.api.VehicleMediaInput
 import com.shilapi.xcertplay.vehicle.api.NowPlayingSnapshot
 import java.io.Closeable
@@ -22,16 +19,15 @@ import java.util.concurrent.atomic.AtomicLong
 /** Session policy. Vendor Binder and instrument calls never execute under a media-key lock. */
 class VehicleMediaRuntime private constructor(
     context: Context,
-    private val onVoiceHold: (Any, WheelCommand.VoiceHold) -> Unit,
+    private val onFactoryPause: (Any, Long) -> Unit,
     private val sendCommand: (VehicleMediaInput) -> Boolean,
     private val report: (String) -> Unit,
 ) : Closeable {
     private val context = context.applicationContext
-    private val main = Handler(Looper.getMainLooper())
     private val generation = AtomicLong()
     @Volatile private var session: Any? = null
     @Volatile private var disposed = false
-    val hasActiveSession: Boolean get() = session != null && !disposed
+    private val hasActiveSession: Boolean get() = session != null && !disposed
     @Volatile private var ready = CountDownLatch(0)
     @Volatile private var protected = false
     @Volatile private var guard: LocalPlaybackGuardClient? = null
@@ -45,8 +41,6 @@ class VehicleMediaRuntime private constructor(
 
     init {
         prepareCompanion(this.context)
-        // Warm up PAL without binding a consumer to a future, as yet unknown session.
-        PalSteeringWheelInputAdapter.prepare(this.context, report)
     }
 
     @Synchronized
@@ -57,12 +51,6 @@ class VehicleMediaRuntime private constructor(
         protected = false
         ready = if (active) CountDownLatch(1) else CountDownLatch(0)
         latest = Retained(NowPlayingSnapshot(), SystemClock.elapsedRealtime())
-        main.post {
-            if (generation.get() != revision) return@post
-            if (active) {
-                PalSteeringWheelInputAdapter.start({ command -> dispatchCommand(revision, token, command) }, report)
-            } else PalSteeringWheelInputAdapter.stop()
-        }
         val latch = ready
         worker.execute {
             progressTask?.cancel(false)
@@ -106,6 +94,7 @@ class VehicleMediaRuntime private constructor(
         if (!QQMusicPlaybackGuardClient.available(context)) {
             val current = { generation.get() == revision && session != null && !disposed }
             return PioneerPlaybackGuardClient(context, protectionWorker, current,
+                onPaused = { at -> session?.let { if (current()) onFactoryPause(it, at) } },
                 lost = { if (current()) protected = false }, report = report)
         }
         return QQMusicPlaybackGuardClient(context, report, onLost = {
@@ -139,20 +128,6 @@ class VehicleMediaRuntime private constructor(
                 }
             }
         })
-    }
-
-    // The Android key filter and the PAL voice path share a main-thread gesture owner.
-    private fun dispatchCommand(revision: Long, token: Any, input: WheelCommand) {
-        fun current() = generation.get() == revision && session === token && !disposed
-        when (input) {
-            is WheelCommand.VoiceHold -> main.post { if (current()) onVoiceHold(token, input) }
-            is WheelCommand.Track -> worker.execute {
-                if (!current()) return@execute
-                val command = input.command
-                val accepted = sendCommand(VehicleMediaInput(command, VehicleMediaInput.Source.PAL))
-                report("Vehicle: CarPlay command=$command queued=$accepted (phone outcome unverified)")
-            }
-        }
     }
 
     private fun refreshPublished(revision: Long) {
@@ -214,8 +189,6 @@ class VehicleMediaRuntime private constructor(
         generation.incrementAndGet()
         ready.countDown()
         VehiclePlaybackProtection.detach(this)
-        // Do not stop a newer runtime's PAL consumer while the old one is being disposed.
-        main.post { if (!VehiclePlaybackProtection.hasActiveSession) PalSteeringWheelInputAdapter.stop() }
         protectionWorker.execute { guard?.close(); guard = null }
         worker.execute { progressTask?.cancel(false); progressTask = null; instrument.close() }
     }
@@ -243,18 +216,17 @@ class VehicleMediaRuntime private constructor(
         }
         fun create(
             context: Context,
-            onVoiceHold: (Any, WheelCommand.VoiceHold) -> Unit,
+            onFactoryPause: (Any, Long) -> Unit,
             sendCommand: (VehicleMediaInput) -> Boolean,
             report: (String) -> Unit,
         ): VehicleMediaRuntime? =
-            if (VehicleAudioRouting.available) VehicleMediaRuntime(context, onVoiceHold, sendCommand, report) else null
+            if (VehicleAudioRouting.available) VehicleMediaRuntime(context, onFactoryPause, sendCommand, report) else null
     }
 }
 
 /** Coordination bridge for audio; it contains no vendor identity or protocol. */
 internal object VehiclePlaybackProtection {
     @Volatile private var owner: VehicleMediaRuntime? = null
-    val hasActiveSession: Boolean get() = owner != null
     @Synchronized fun attach(runtime: VehicleMediaRuntime) { owner = runtime }
     @Synchronized fun detach(runtime: VehicleMediaRuntime) { if (owner === runtime) owner = null }
     fun beforeSourceActivation(report: (String) -> Unit) {

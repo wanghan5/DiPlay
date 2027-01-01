@@ -94,13 +94,18 @@ jobs:
         run: |
           set -euo pipefail
           PREFIX="apps/${APP_ID}/${PLATFORM}/${CHANNEL}/releases/"
-          BASE_ESCAPED="${PRERELEASE_BASE_VERSION//./\\.}"
+          base="$(sed -n 's/^diplayBaseVersion=//p' gradle.properties)"
+          if [[ "${base%-camry-v*}" != "$PRERELEASE_BASE_VERSION" || ! "$base" =~ -camry-v[1-9][0-9]?$ ]]; then
+            echo "::error::diplayBaseVersion '$base' does not match branch $PRERELEASE_BRANCH"
+            exit 1
+          fi
+          BASE_ESCAPED="${base//./\\.}"
           HEAD_SHA="$(git rev-parse HEAD)"
           echo "${PRERELEASE_BRANCH} is at commit ${HEAD_SHA}"
           # KV list returns a JSON array of keys; a missing prefix is an empty list.
           listing="$(node update-service/scripts/kv-cli.mjs list --prefix "${PREFIX}")"
           names="$(printf '%s' "$listing" | jq -r --arg prefix "$PREFIX" '.[] | ltrimstr($prefix)')"
-          matches="$(printf '%s\n' "$names" | grep -E "^DiPlay凯美瑞A导航适配版_${BASE_ESCAPED}-${CHANNEL}\\.[0-9]+\\.json$" | sort -V || true)"
+          matches="$(printf '%s\n' "$names" | grep -E "^${BASE_ESCAPED}-${CHANNEL}\\.[0-9]+\\.json$" | sort -V || true)"
           last="$(printf '%s\n' "$matches" | tail -n 1)"
           if [ -n "$last" ]; then
             last_commit="$(node update-service/scripts/kv-cli.mjs get --key "${PREFIX}${last}" | jq -r '.sourceCommit // empty')"
@@ -118,10 +123,10 @@ jobs:
           fi
           next=$((max_seq + 1))
           if [ "$next" -gt 99 ]; then
-            echo "::error::Sequence for ${PRERELEASE_BASE_VERSION}-${CHANNEL} reached 99; start a new version branch."
+            echo "::error::Sequence for ${base}-${CHANNEL} reached 99. Bump the Camry revision."
             exit 1
           fi
-          next_version="DiPlay凯美瑞A导航适配版_${PRERELEASE_BASE_VERSION}-${CHANNEL}.$(printf '%02d' "$next")"
+          next_version="${base}-${CHANNEL}.${next}"
           echo "PRERELEASE_NEXT_VERSION=${next_version}" >> "$GITHUB_ENV"
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "Next prerelease version: ${next_version}"
@@ -230,19 +235,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         if: steps.version.outputs.skip != 'true'
 
-      - name: Check the branch base version
-        if: steps.version.outputs.skip != 'true'
-        run: |
-          BRANCH_VERSION="$(./gradlew -q :mobile:printVersion -PdiplaySourceOnly=true | sed -n 's/^versionName=\([^ ]*\) .*/\1/p')"
-          case "$BRANCH_VERSION" in
-            "DiPlay凯美瑞A导航适配版_${PRERELEASE_BASE_VERSION}"|"DiPlay凯美瑞A导航适配版_${PRERELEASE_BASE_VERSION}-alpha".*|"DiPlay凯美瑞A导航适配版_${PRERELEASE_BASE_VERSION}-beta".*) ;;
-            *)
-              echo "::error::mobile/build.gradle.kts default versionName '$BRANCH_VERSION' does not match branch ${PRERELEASE_BRANCH}"
-              exit 1
-              ;;
-          esac
-          echo "Branch base version ${BRANCH_VERSION} matches ${PRERELEASE_BRANCH}"
-
       - name: Build signed prerelease
         if: steps.version.outputs.skip != 'true'
         run: >-
@@ -315,28 +307,12 @@ jobs:
             echo "::error::APK versionName '$VERSION_NAME' does not match the resolved prerelease '$PRERELEASE_NEXT_VERSION'"
             exit 1
           }
-          # versionCode layout: x*100000000 + y*1000000 + z*10000 + stage*1000 + sequence
-          # (stage: alpha=0, beta=5, stable=9; sequence: alpha/beta NN).
-          VERSION_MAJOR=$((VERSION_CODE / 100000000))
-          VERSION_MINOR=$(((VERSION_CODE / 1000000) % 100))
-          VERSION_PATCH=$(((VERSION_CODE / 10000) % 100))
-          VERSION_STAGE=$(((VERSION_CODE / 1000) % 10))
-          VERSION_SEQ=$((VERSION_CODE % 1000))
-          VERSION_BASE="${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}"
-          case "$VERSION_STAGE" in
-            0) APP_VERSION="${VERSION_BASE}-alpha.$(printf '%02d' "$VERSION_SEQ")" ;;
-            5) APP_VERSION="${VERSION_BASE}-beta.$(printf '%02d' "$VERSION_SEQ")" ;;
-            9) APP_VERSION="${VERSION_BASE}" ;;
-            *)
-              echo "::error::Unknown version stage $VERSION_STAGE in versionCode $VERSION_CODE"
-              exit 1
-              ;;
-          esac
-          VERSION_SEMVER="${VERSION_NAME#DiPlay凯美瑞A导航适配版_}"
-          test "$APP_VERSION" = "$VERSION_SEMVER" || {
-            echo "::error::versionCode $VERSION_CODE decodes to '$APP_VERSION' but the APK versionName is '$VERSION_NAME'"
+          EXPECTED="$(DIPLAY_VERSION_NAME="$PRERELEASE_NEXT_VERSION" ./gradlew -q :mobile:printVersion -PdiplayUpdateChannel="$CHANNEL" | grep '^versionName=')"
+          test "$EXPECTED" = "versionName=$VERSION_NAME versionCode=$VERSION_CODE" || {
+            echo "::error::APK $VERSION_NAME ($VERSION_CODE) does not match Gradle $EXPECTED"
             exit 1
           }
+          APP_VERSION="$VERSION_NAME"
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"

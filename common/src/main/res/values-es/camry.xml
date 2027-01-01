@@ -276,7 +276,7 @@
   <string name="settings_camry_apps_tencent_speech">Desactivar Tencent Voice</string>
   <string name="settings_camry_apps_tencent_speech_description">Detiene Tencent Voice en el vehículo. Puede afectar a la activación y los controles de voz originales.</string>
   <string name="settings_camry_apps_eom">Desactivar el manual del propietario</string>
-  <string name="settings_camry_apps_eom_description">El manual del propietario integrado precarga sus pantallas al arrancar y retrasa el inicio, por lo que está desactivado de forma predeterminada. Mientras está desactivado, el manual y sus controles por voz no están disponibles.</string>
+  <string name="settings_camry_apps_eom_description">DiPlay no desactiva automáticamente el manual del propietario. Desactivarlo manualmente puede reducir la precarga al arrancar. El manual y sus funciones de voz dejarán de estar disponibles.</string>
   <string name="settings_camry_apps_enabled">Activada</string>
   <string name="settings_camry_apps_disabled">Desactivada</string>
   <string name="settings_camry_apps_not_installed">No instalada</string>

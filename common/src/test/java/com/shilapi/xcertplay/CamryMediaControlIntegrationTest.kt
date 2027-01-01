@@ -61,6 +61,23 @@ class CamryMediaControlIntegrationTest {
         controller.sendMediaButton(CarPlayMediaButton.PLAY, "vehicle_companion"); drain()
         verify(phone).sendMedia(CarPlayMediaButton.PLAY)
     }
+    @Test fun wheelReleaseCannotTargetAReplacementSessionEvenWhileQueued() {
+        val next = mock(AirPlaySession::class.java)
+        val entered = CountDownLatch(1)
+        queue.execute { entered.countDown(); release.await(3, TimeUnit.SECONDS) }
+        assertTrue(entered.await(3, TimeUnit.SECONDS))
+        assertTrue(controller.sendWheelButton(CarPlayMediaButton.NEXT, "vehicle_key_manager", phone))
+        controller.javaClass.getDeclaredField("activeSession").apply { isAccessible = true }.set(controller, next)
+        assertFalse(controller.sendWheelButton(CarPlayMediaButton.NEXT, "camry_android", phone))
+        release.countDown()
+        drain()
+        verify(phone, never()).sendMedia(anyInt())
+        verify(next, never()).sendMedia(anyInt())
+        assertTrue(controller.sendWheelButton(CarPlayMediaButton.PREVIOUS, "vehicle_key_manager", next))
+        drain()
+        verify(next).sendMedia(CarPlayMediaButton.PREVIOUS)
+    }
+
     @Test fun queuedPlaybackRechecksLiveSettingAndNeverReplaysAfterReenable() {
         val entered = CountDownLatch(1)
         queue.execute { entered.countDown(); release.await(3, TimeUnit.SECONDS) }
