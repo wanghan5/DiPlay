@@ -31,4 +31,4 @@ DiPlay 開啟後不久及每天會檢查 GitHub 公開版本清單。請求的 U
 
 下載的更新會對照公開校驗值驗證，Android 10 以上也會複製到 `Download/DiPlay`。
 
-靜態網站沒有分析追蹤程式或帳號。使用 GitHub Pages、GitHub 或 Telegram 時，適用各服務自身的隱私政策。
+靜態網站沒有分析追蹤程式或帳號。使用 GitHub 或 Telegram 時，適用各服務自身的隱私政策。
