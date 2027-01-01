@@ -11,8 +11,8 @@ on:
         description: Re-run Android unit tests and Debug lint before packaging
         type: boolean
         default: false
-      deploy_update_site:
-        description: Also deploy the update website (normally use its separate workflow)
+      deploy_ota_service:
+        description: Also deploy the OTA API (normally use its separate workflow)
         type: boolean
         default: false
 
@@ -67,7 +67,7 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          DEPLOY_UPDATE_SITE: ${{ inputs.deploy_update_site }}
+          DEPLOY_OTA_SERVICE: ${{ inputs.deploy_ota_service }}
           CNB_RELEASE_TOKEN: ${{ secrets.CNB_RELEASE_TOKEN }}
         run: |
           missing=0
@@ -81,8 +81,8 @@ jobs:
               missing=1
             fi
           done
-          if [ "$DEPLOY_UPDATE_SITE" = true ] && [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Set CLOUDFLARE_API_TOKEN when deploying the update site."
+          if [ "$DEPLOY_OTA_SERVICE" = true ] && [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN when deploying the OTA API."
             missing=1
           fi
           exit "$missing"
@@ -523,22 +523,19 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Set up Node for the update site
-        if: inputs.deploy_update_site
+      - name: Set up Node for the OTA API
+        if: inputs.deploy_ota_service
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: |
-            update-service/package-lock.json
-            update-service/site/package-lock.json
+          cache-dependency-path: update-service/package-lock.json
 
-      - name: Deploy the update site
-        if: inputs.deploy_update_site
+      - name: Deploy the OTA API
+        if: inputs.deploy_ota_service
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
         run: |
           npm ci --prefix update-service
-          npm ci --prefix update-service/site
           npm --prefix update-service run deploy

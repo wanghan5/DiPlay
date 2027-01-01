@@ -1,8 +1,13 @@
 name: Publish download site
 on:
   push:
-    branches: [main]
-    paths: ['site/**', 'scripts/build_site.py', 'scripts/download_count.py', '.github/workflows/pages.yml']
+    branches: [main, camry/port-0.2.23]
+    paths:
+      - 'site/**'
+      - 'scripts/build_site.py'
+      - 'scripts/download_count.py'
+      - 'gradle.properties'
+      - '.github/workflows/pages.yml'
   schedule:
     - cron: '23 * * * *' # refresh the download count
   workflow_dispatch:
@@ -29,6 +34,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

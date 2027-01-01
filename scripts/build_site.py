@@ -2,15 +2,36 @@
 """Generate the static GitHub Pages editions, one per language in content.json; no runtime dependencies."""
 from pathlib import Path
 import json
+import os
 from html import escape as e
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
-data = json.loads((SITE / 'content.json').read_text(encoding='utf-8'))
-BASE = 'https://shihabal3amri.github.io/DiPlay/'
-REPO = 'https://github.com/shihabal3amri/DiPlay'
-VERSION = '0.2.23'
+
+def property_value(name, default):
+    for line in (ROOT / 'gradle.properties').read_text(encoding='utf-8').splitlines():
+        key, _, value = line.partition('=')
+        if key.strip() == name and value.strip():
+            return value.strip()
+    return default
+
+# A fork publishes from its own GitHub repository. Derive the Pages URL and
+# release links from the repository instead of carrying upstream links.
+REPO_SLUG = (os.environ.get('SITE_REPO_SLUG') or os.environ.get('GITHUB_REPOSITORY')
+             or 'wanghan5/DiPlay')
+OWNER, _, NAME = REPO_SLUG.partition('/')
+BASE = os.environ.get('SITE_BASE_URL') or (
+    f'https://{OWNER}.github.io/' if NAME.lower() == f'{OWNER}.github.io'.lower()
+    else f'https://{OWNER}.github.io/{NAME}/'
+)
+BASE = BASE.rstrip('/') + '/'
+REPO = (os.environ.get('SITE_REPO_URL') or f'https://github.com/{REPO_SLUG}').rstrip('/')
+VERSION = os.environ.get('SITE_VERSION') or property_value('diplayBaseVersion', '0.2.23')
 RELEASE = REPO + f'/releases/tag/v{VERSION}'
-DOWNLOAD = REPO + f'/releases/download/v{VERSION}/DiPlay-{VERSION}.apk'
+DOWNLOAD = REPO + f'/releases/download/v{VERSION}/{VERSION}.apk'
+data = json.loads(
+    (SITE / 'content.json').read_text(encoding='utf-8')
+    .replace('https://github.com/shihabal3amri/DiPlay', REPO)
+)
 for lang, d in data.items():
     folder = SITE if lang == 'en' else SITE / lang
     folder.mkdir(exist_ok=True)

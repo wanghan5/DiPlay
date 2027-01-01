@@ -2,18 +2,24 @@
 
 车机只装 DiPlay，仍用 `com.gtmc.app.fengyunyx.b819` 替换丰云悦享。原车爱趣听、微信不在安装清单里。已有车机若安装过两个替换件，新清单不会自动恢复原厂应用。保留包名的同时，原地升级也需要沿用原签名。
 
-`UPDATE_API_BASE` 在构建时写入车机应用。OTA 手动检查、后台检查、官网提示及二维码、签名异常提示和反馈共用这个地址。更换域名需要重新构建并安装客户端。若保持域名不变，只迁移后端，无需重新打包。普通静态网页无法单独提供 OTA，站点还须提供本仓库的版本查询和下载服务。
+`UPDATE_API_BASE` 在构建时写入车机应用。OTA 手动检查、后台检查、提示及二维码、签名异常提示和反馈共用这个地址。更换域名需要重新构建并安装客户端。若保持域名不变，只迁移后端，无需重新打包。普通静态网页无法单独提供 OTA，接口还须提供本仓库的版本查询和下载服务。
 
-本仓库使用 Cloudflare Pages Functions 和 Workers KV。元数据、反馈、APK 存在同一命名空间中。大文件分片上传，下载时由服务端拼接。请根据站点的实际用量核对账户额度。仓库只包含车机端和服务端，桌面安装助手单独维护。
+公开下载页是仓库里的 `site/`，由 **Publish download site** 工作流发布到 GitHub Pages；它只做静态页面，不承载 OTA。OTA 接口使用 Cloudflare Pages Functions 和 Workers KV，元数据、反馈、APK 存在同一命名空间中，大文件分片上传，下载时由服务端拼接。Cloudflare 根路径只跳转到 GitHub Pages，不再部署自己的下载站点。请根据实际用量核对账户额度。
 
-## 1. 在 Cloudflare 建立站点
+## 1. 发布 GitHub Pages 页面
+
+在 GitHub 仓库的 **Settings → Pages → Build and deployment** 中把 Source 选为 **GitHub Actions**。`site/` 是上游页面的 fork，`scripts/build_site.py` 会按当前仓库生成下载链接和版本号。推送到 `main` 或 `camry/port-0.2.23` 的站点改动会自动发布，也可以在 Actions 里手动运行 **Publish download site** 并选择分支。
+
+页面地址通常是 `https://<owner>.github.io/DiPlay/`，本仓库为 `https://wanghan5.github.io/DiPlay/`。`main` 分支目前仍指向上游作者，确保 Pages 发布的是你的分支。
+
+## 2. 在 Cloudflare 建立 OTA 接口
 
 1. 在 [Cloudflare 控制台](https://dash.cloudflare.com/) 创建 [Pages Direct Upload 项目](https://developers.cloudflare.com/pages/get-started/direct-upload/)，生产分支使用 `main`。记录项目名和实际生成的 `https://….pages.dev` 地址。再把长期使用的自定义 HTTPS 域名（例如 `updates.example.com`）绑定到这个 Pages 项目并开启代理。
-2. 在 **Storage & databases → KV** 创建一个命名空间，记录其 32 位十六进制 ID。站点的三个绑定 `META`、`RELEASE_ASSETS`、`RATE_KV` 都指向这一个命名空间，键前缀互不冲突。
-3. 新建一个 Cloudflare API Token，权限至少包含目标账户的 **Pages Edit** 和 **Workers KV Storage Edit**；记录 Account ID。发布 APK 和元数据走 KV REST API，站点部署走 Pages Direct Upload。
+2. 在 **Storage & databases → KV** 创建一个命名空间，记录其 32 位十六进制 ID。接口的三个绑定 `META`、`RELEASE_ASSETS`、`RATE_KV` 都指向这一个命名空间，键前缀互不冲突。
+3. 新建一个 Cloudflare API Token，权限至少包含目标账户的 **Pages Edit** 和 **Workers KV Storage Edit**；记录 Account ID。发布 APK 和元数据走 KV REST API，OTA 接口部署走 Pages Direct Upload。这个项目只上传 Functions 和根路径跳转页。
 4. 下载域名：可以继续使用同一个更新域名（`ASSET_BASE_URL` 不设置时默认等于 `UPDATE_API_BASE`），也可以再绑定一个指向同一 Pages 项目的自定义域名。不要使用 `*.r2.dev`。
 
-## 2. 在 GitHub 配置 release 环境
+## 3. 在 GitHub 配置 release 环境
 
 打开 [仓库 Environments](https://github.com/wanghan5/DiPlay/settings/environments)，选择或创建 `release`。在 Environment variables 填入下表。地址只填 HTTPS 源，不含末尾斜杠或 API 路径。
 
@@ -35,16 +41,16 @@ Environment secrets 按用途配置，已有值直接沿用。GitHub 不会从�
 
 不再需要 `R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_META_BUCKET`、`R2_ASSETS_BUCKET`。仅用 KV 时也不设置 `CNB_RELEASE_REPO`、`CNB_RELEASE_TOKEN`、`CNB_MIRROR_REQUIRED`。Android 应用不集成使用统计或自动崩溃上报 SDK。Pages 部署根据环境变量生成本地忽略的 `update-service/wrangler.json`，无需提交账户配置。详见 [Pages 配置](https://developers.cloudflare.com/pages/functions/wrangler-configuration/)。
 
-## 3. 首次发布顺序
+## 4. 首次发布顺序
 
 把改动推送到自己的仓库后，在 [Actions](https://github.com/wanghan5/DiPlay/actions) 依次执行。
 
-1. **Deploy DiPlay update site**。确认站点可访问。全新 KV 没有可供安装的版本，安装接口返回 503 属于预期。
+1. 运行 **Publish download site** 发布 GitHub Pages 页面；运行 **Deploy DiPlay OTA API** 部署 Cloudflare 接口。全新 KV 没有可供安装的版本，安装接口返回 503 属于预期。
 2. **Publish DiPlay update**。使用高于现有车机版本的版本号。工作流校验包名、签名、站点、禁用的 SDK 包名和两个认证文件；上传并验证后会自动把版本设为 stable 的当前版本，不再需要管理后台。
 3. 等待约 60 秒后访问 `/api/v1/install-kits/camry-a/stable/latest`，确认 `apps` 仅有 `diplay`、包名正确且下载可用。
 4. 用已配置此域名的车机客户端检查更新，下载并校验签名、版本和安装结果。旧客户端更换域名时需要先安装新构建。
 
-## 4. GitHub Releases 备份与 KV 清理
+## 5. GitHub Releases 备份与 KV 清理
 
 手动发布任务会向 GitHub Releases 备份以下文件，标签为 `v<版本>`。
 
@@ -60,7 +66,7 @@ Environment secrets 按用途配置，已有值直接沿用。GitHub 不会从�
 
 > KV 免费计划每账号只有 1 GB，且没有生命周期规则；清理预算默认 850 MiB，留出元数据和反馈的空间。可在 `prune-kv.mjs --max-bytes` 或工作流里调整。
 
-## 5. 本地验证
+## 6. 本地验证
 
 本地构建通过 `-PdiplayUpdateApiBaseUrl=https://你的域名` 或环境变量 `UPDATE_API_BASE` 设置访问地址。未配置时使用保留的无效域名，避免把请求发给第三方。可用下列命令验证调试构建，不需要认证文件。
 
