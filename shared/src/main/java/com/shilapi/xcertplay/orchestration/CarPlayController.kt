@@ -637,10 +637,10 @@ class CarPlayController(
 
         // The user tapped the car icon in CarPlay. An active DiPlay screen opens the in-session
         // settings menu; otherwise keep the old behavior and show the head unit's own home screen.
-        override fun onHostUiRequested(session: AirPlaySession) {
+        override fun onHostUiRequested(session: AirPlaySession): Boolean {
             if (uiListener?.onHostUiRequested(session) == true) {
                 debugLog("CarPlay requested the car UI; opened DiPlay settings")
-                return
+                return true
             }
             debugLog("CarPlay requested the car UI; opening the head-unit home screen")
             runCatching {
@@ -649,6 +649,7 @@ class CarPlayController(
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 )
             }.onFailure { debugLog("Car home screen could not open: ${it.javaClass.simpleName}") }
+            return true
         }
 
         override fun onRemoteControlMessage(session: AirPlaySession, streamId: Long, message: Map<String, Any?>) {

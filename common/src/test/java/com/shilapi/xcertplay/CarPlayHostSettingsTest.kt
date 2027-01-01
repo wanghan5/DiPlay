@@ -416,18 +416,14 @@ class CarPlayHostSettingsTest {
         assertSame(controller, field("controller"))
         assertEquals(0, field("restartGeneration"))
     }
-    @Test fun configuredFingerCountsOpenTheMountedMenuWithoutLeavingCarPlay() {
+    @Test fun configuredFingerCountsDoNotOpenTheMenu() {
         assertEquals(3, AirPlayPersistence.loadSettingsGestureFingers(activity))
         for (fingers in 2..4) {
             AirPlayPersistence.saveSettingsGestureFingers(activity, fingers)
             invoke("loadPersistedSettings")
             gesture(fingers)
-            assertTrue(field("menuOpen") as Boolean)
-            assertEquals(View.VISIBLE, menu().visibility)
-            assertNotNull(menu().parent)
-            assertEquals(View.GONE, (field("gestureOverlay") as View).visibility)
+            assertFalse(field("menuOpen") as Boolean)
             assertNull(shadowOf(activity).nextStartedActivity)
-            invoke("cancelSettingsEdits")
         }
     }
 
@@ -447,7 +443,7 @@ class CarPlayHostSettingsTest {
         }
     }
 
-    @Test fun optedInUpwardGestureRevealsBarsWithoutOpeningSettingsAndDownwardGestureKeepsWorking() {
+    @Test fun optedInUpwardGestureRevealsBarsAndDownwardGestureDoesNotOpenSettings() {
         setField("temporarySystemBarsEnabled", true)
         invoke("applyFullscreenMode")
         gesture(3, y = -500f)
@@ -456,18 +452,16 @@ class CarPlayHostSettingsTest {
         assertTrue(AirPlayPersistence.loadHideTopBar(activity))
         assertTrue(AirPlayPersistence.loadHideBottomBar(activity))
         gesture(3)
-        assertTrue(field("menuOpen") as Boolean)
-        assertFalse(field("temporarySystemBarsVisible") as Boolean)
+        assertFalse(field("menuOpen") as Boolean)
     }
 
-    // 确保分屏衔接不挡住设置手势。
-    @Test fun settingsGestureStaysAvailableDuringTheSplitResizeBridge() {
+    @Test fun downwardSwipeDoesNotOpenSettingsDuringTheSplitResizeBridge() {
         val bridge = SplitResizeBridge(activity)
         setField("resizeBridge", bridge)
         bridge.show(Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)) { false }
         try {
             gesture(3)
-            assertTrue(field("menuOpen") as Boolean)
+            assertFalse(field("menuOpen") as Boolean)
         } finally { bridge.clear() }
     }
 
@@ -496,7 +490,7 @@ class CarPlayHostSettingsTest {
         assertEquals("old bridge deadline and stream callback cannot hide new waiting", View.VISIBLE, waiting.visibility)
         assertTrue(field("resizeTouchSuppressed") as Boolean)
         gesture(3)
-        assertTrue("settings gestures still work during the new wait", field("menuOpen") as Boolean)
+        assertFalse("downward swipe must not open settings during the new wait", field("menuOpen") as Boolean)
         stream(1, false)
         assertEquals(View.GONE, waiting.visibility)
     }
@@ -588,7 +582,7 @@ class CarPlayHostSettingsTest {
         touch(MotionEvent.ACTION_MOVE, 3, 700f, view = view)
         touch(MotionEvent.ACTION_UP, 1, 700f, view = view)
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500))
-        assertTrue(field("menuOpen") as Boolean)
+        assertFalse(field("menuOpen") as Boolean)
         assertTrue(sentTouches(controller).all { it.isEmpty() })
     }
 
@@ -676,7 +670,7 @@ class CarPlayHostSettingsTest {
         assertFalse(field("menuOpen") as Boolean)
         touch(MotionEvent.ACTION_UP, 1, 700f)
         gesture(3)
-        assertTrue(field("menuOpen") as Boolean)
+        assertFalse(field("menuOpen") as Boolean)
     }
 
     @Test fun fullSettingsShortcutDiscardsPreviewWithoutRestartingTheSession() {
