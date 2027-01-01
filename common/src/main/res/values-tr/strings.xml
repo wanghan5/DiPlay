@@ -249,7 +249,6 @@
     <string name="i2c_device_path_contains_u_0000">I2C cihaz yolu U+0000 içeriyor</string>
     <string name="i2c_device_path_is_required">I2C cihaz yolu gereklidir</string>
     <string name="image_is_not_ready">Görsel hazır değil</string>
-    <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">CarPlay\'de, DiPlay ayarlarını açmak için üç parmağınızla aşağı kaydırın.</string>
     <string name="instrument_contrast">Gösterge kontrastı</string>
     <string name="instrument_theme">Gösterge teması</string>
     <string name="keep_bluetooth_and_wi_fi_on_your_iphone_pair_with_the_car">iPhone\'unuzda Bluetooth ve Wi-Fi\'ı açık tutun. Aracın Bluetooth\'u ile eşleştirin, ardından iPhone\'unuzu buradan seçin. Sorulduğunda Yakındaki cihazlara izin verin.</string>
@@ -652,12 +651,11 @@
     <string name="adb_cluster_routing">Gösterge haritası ADB üzerinden başlatılıyor…</string>
     <string name="adb_cluster_routed">Gösterge görevi yönlendirildi; iPhone haritası bekleniyor</string>
     <string name="adb_cluster_route_failed">Gösterge başlatma başarısız oldu; teşhis raporunu dışa aktarın.</string>
-    <string name="open_diplay_settings_hint">CarPlay\'de, hızlı menüyü açmak için %1$d parmağınızla aşağı kaydırın.</string>
     <string name="carplay_controls">CarPlay denetimleri</string>
-    <string name="settings_gesture_fingers">Hızlı menü · %1$d parmakla kaydırma (değiştirmek için dokunun)</string>
-    <string name="settings_gesture_fingers_label">Hızlı menü · aşağı kaydırma parmak sayısı</string>
+    <string name="settings_gesture_fingers">Sistem çubuğu · %1$d parmakla yukarı kaydırın (değiştirmek için dokunun)</string>
+    <string name="settings_gesture_fingers_label">Sistem çubuğu · yukarı kaydırma parmakları</string>
     <string name="settings_gesture_fingers_option">%1$d parmak</string>
-    <string name="settings_gesture_fingers_hint">Ana ünitenizin zaten kullanmadığı bir parmak sayısı seçin. BYD üç parmakla aşağı kaydırmayı klima paneli için kullanır.</string>
+    <string name="settings_gesture_fingers_hint">Geçici sistem çubuğu hareketi için ana ünitenizin kullanmadığı bir parmak sayısı seçin.</string>
     <string name="auto_car_hotspot_title">Araç erişim noktasını otomatik aç</string>
     <string name="auto_car_hotspot_description">DiPlay açıldığında kayıtlı araç erişim noktasını başlatır. Bunu açmak, gerekli izinleri ADB aracılığıyla otomatik olarak ister; araç ekranındaki isteme izin verin. Açılışta başlatma için “Araç çalıştıktan sonra aç”ı etkinleştirin. Erişim noktası adını ve parolasını korur ve asla kapatmaz.</string>
     <string name="hotspot_control_missing">Erişim noktası denetim izni eksik. ADB aracılığıyla ayarlayın veya araç ayarlarından erişim noktasını açın.</string>
@@ -818,7 +816,7 @@
     <string name="car_button_icon">Simge</string>
     <string name="car_button_icon_custom">Özel simge</string>
     <string name="car_button_name">Ad</string>
-    <string name="car_button_description">CarPlay bu simgeyi ve adı uygulama listesinde gösterir. Hızlı ayarlar menüsünü açmak için dokunun. Değişiklikler CarPlay\'in bir sonraki bağlanışında geçerli olur.</string>
+    <string name="car_button_description">CarPlay bu simgeyi ve adı uygulama listesinde gösterir. DiPlay ayarlarını açmak için dokunun. Değişiklikler CarPlay\'in bir sonraki bağlanışında geçerli olur.</string>
     <string name="car_button_saved_next_connection">Kaydedildi. CarPlay bir sonraki bağlanışında yeni simgeyi ve adı gösterecektir.</string>
     <string name="settings_car_brand_title">Marka amblemi</string>
     <string name="settings_car_brand_summary">CarPlay uygulama listesinde gösterilecek BYD serisi amblemini seçin. Ad yalnızca varsayılan veya bir amblem adı olduğunda güncellenir. Amblem seçmek özel görüntünün yerini alır.</string>
@@ -958,8 +956,7 @@
     <string name="settings_discard_pending_message">Çözünürlük, kare hızı, bağlantı ve az önce değiştirdiğiniz diğer ayarlar henüz kaydedilmedi. Kaydet ve yeniden bağlan bunları uygular.</string>
     <string name="settings_discard_pending_confirm">Değişiklikleri iptal et</string>
     <string name="settings_gesture_disabled">Kapalı</string>
-    <string name="settings_gesture_disabled_hint">Aşağı kaydırma kısayolu devre dışı.</string>
-    <string name="settings_gesture_disabled_action">Hızlı menü · kaydırma devre dışı (değiştirmek için dokunun)</string>
+    <string name="settings_gesture_disabled_action">Sistem çubuğu · yukarı kaydırma kapalı (değiştirmek için dokunun)</string>
     <string name="bt_suspend_delay">Bluetooth duraklatma gecikmesi</string>
     <string name="bt_suspend_delay_option">Bağlandıktan sonra %1$d sn</string>
     <string name="bt_suspend_during_carplay">CarPlay sırasında araç Bluetooth\'unu duraklat</string>
@@ -1048,7 +1045,7 @@
     <string name="settings_wifi_direct_scan_pause_description">Wi-Fi Direct üzerinden araç birkaç saniyede bir Wi-Fi ağlarını arar ve her arama müzik ve videoda takılmaya neden olur. Bu açıkken DiPlay, CarPlay çalışırken aramayı duraklatır. Araç ayrıca CarPlay bitene kadar telefonunuzun erişim noktası gibi bilinen bir ağa kendiliğinden katılmaz; yine de aracın Wi-Fi ayarlarından katılabilirsiniz. Aracın otomatik katılmasına izin vermek için kapatın. Sonraki bağlantıda geçerli olur.</string>
     <string name="settings_car_hotspot_scan_pause_description">Bazı ana üniteler araç erişim noktasının yanında kendi Wi-Fi istemcisini açık tutar ve düzenli olarak ağ arar; her arama müziği kısa süreliğine keser. Bu açıkken DiPlay, CarPlay çalıştığı sürece bu aramayı yalnızca bu tür ünitelerde duraklatır. Araç da CarPlay bitene kadar telefonunuzun erişim noktası gibi bilinen bir ağa kendiliğinden bağlanmaz. Aracın otomatik bağlanması için kapatın. Bir sonraki bağlantıda geçerli olur.</string>
     <string name="temporary_system_bars">Geçici sistem çubukları (5 saniye)</string>
-    <string name="temporary_system_bars_description">İsteğe bağlı: gizli araç durum/navigasyon çubuklarını beş saniye boyunca göstermek için yapılandırılmış ayarlar hareketi parmaklarıyla yukarı kaydırın; aşağı kaydırma yine DiPlay ayarlarını açar. Çakışan hareketleri olan ana ünitelerde devre dışı bırakın. Bazı donanım yazılımları bu isteği yok sayabilir.</string>
+    <string name="temporary_system_bars_description">İsteğe bağlı: gizli araç durum/navigasyon çubuklarını beş saniye boyunca göstermek için yapılandırılmış sistem çubuğu hareketi parmaklarıyla yukarı kaydırın. Çakışan hareketleri olan ana ünitelerde devre dışı bırakın. Bazı donanım yazılımları bu isteği yok sayabilir.</string>
     <string name="wheel_media_play_pause">Direksiyonda oynat/duraklat tuşu</string>
     <string name="wheel_media_play_pause_description">CarPlay müzik çalmasını değiştirmek için mevcut herhangi bir direksiyon veya klavye tuşunu atayın. Direksiyon tuşu hizmeti etkinse arka plan dahil olmak üzere CarPlay çalışırken çalışır. Aramalar sırasında veya bağlantı kesildiğinde araç tuşu korur. Donanım yazılımı tarafından ayrılmış bir tuş DiPlay\'e ulaşmayabilir.</string>
     <string name="wheel_key_role_media_play_pause">Oynat/duraklat</string>

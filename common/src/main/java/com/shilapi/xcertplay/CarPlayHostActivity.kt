@@ -752,12 +752,11 @@ open class CarPlayHostActivity : ComponentActivity() {
     /** This screen's sink for [com.shilapi.xcertplay.telecom.PhoneAudioRoute.diagnostics]; cleared only if still ours. */
     private var phoneAudioDiagnostics: ((String) -> Unit)? = null
     private var gestureFingerCount = 3
-    private var settingsGestureHint: TextView? = null
     private var gestureSequenceActive = false
     private var gestureTracking = false
     private var gestureStartX = 0f
     private var gestureStartY = 0f
-    // With the settings swipe on, a new touch reaches the iPhone only after SETTINGS_SWIPE_HOLD_MILLIS,
+    // With the system-bars swipe on, a new touch reaches the iPhone only after SETTINGS_SWIPE_HOLD_MILLIS,
     // a lift or a move past the touch slop. The swipe's other fingers land inside that time; a first
     // finger already pressed on the iPhone was released by the swipe and became a tap on what lay under it.
     private var heldTouch: MotionEvent? = null
@@ -1587,7 +1586,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         }
         if (!menuOpen) gestureFingerCount = AirPlayPersistence.loadSettingsGestureFingers(this)
         if (!menuOpen) temporarySystemBarsEnabled = AirPlayPersistence.loadTemporarySystemBars(this)
-        settingsGestureHint?.text = settingsGestureHintText()
         clusterWindowRefusals = 0
         ensureClusterPresentation()
         AirPlayPersistence.overlaySettingsListener = { runOnUiThread { applyClusterTurnOverlay() } }
@@ -2523,11 +2521,6 @@ open class CarPlayHostActivity : ComponentActivity() {
             setOnClickListener { showDiPlayHome() }
         }
         panel.addView(back, LinearLayout.LayoutParams(dp(300), dp(64)))
-        val gestureHint = TextView(this).apply {
-            text = settingsGestureHintText()
-            gravity = Gravity.CENTER
-        }
-        panel.addView(gestureHint)
         paintWaitingScreen = {
             // The connection screen is DiPlay chrome: follow the app theme, not the day/night mode sent to CarPlay.
             val colors = WaitingScreenColors.of(appNight)
@@ -2634,7 +2627,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         directVideoOutput = AirPlayPersistence.loadDirectVideoOutput(this)
         observeVideoWindow(video)
         gestureOverlay = gestureLayer
-        settingsGestureHint = gestureHint
         stageStatusView = stage
         connectionInstructionsView = instructions
         connectionHelpView = help
@@ -3064,7 +3056,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> {
-                // More fingers never drag the panel (the settings swipe, a pinch): they go to CarPlay.
+                // More fingers never drag the panel (the system-bars swipe, a pinch): they go to CarPlay.
                 if (sidePanelTabDrag?.get(1) == 0f) handSidePanelTabTouchToCarPlay(tab, event)
                 return true
             }
@@ -3378,10 +3370,6 @@ open class CarPlayHostActivity : ComponentActivity() {
             for (index in 0 until root.childCount) yieldAll(findDescendants(root.getChildAt(index)))
         }
     }
-
-    private fun settingsGestureHintText(): String =
-        if (gestureFingerCount == 0) getString(R.string.settings_gesture_disabled_hint)
-        else getString(R.string.open_diplay_settings_hint, gestureFingerCount)
 
     private fun settingsGestureButtonText(): String =
         if (gestureFingerCount == 0) getString(R.string.settings_gesture_disabled_action)
@@ -6023,7 +6011,9 @@ open class CarPlayHostActivity : ComponentActivity() {
             override fun onHostUiRequested(session: AirPlaySession): Boolean {
                 if (isFinishing || isDestroyed || shuttingDown.get() || !hasWindowFocus()) return false
                 runOnUiThread {
-                    if (controllerGeneration == restartGeneration && !shuttingDown.get()) openSettingsMenu()
+                    if (controllerGeneration == restartGeneration && !shuttingDown.get()) {
+                        showDiPlayHome("settings")
+                    }
                 }
                 return true
             }
@@ -6764,7 +6754,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         val frame = (videoView as? TextureView)?.let { runCatching { it.bitmap }.getOrNull() }
         // SurfaceView and failed captures switch without a cover; never invent a black one.
         if (frame == null || frame.isRecycled) { bridge.clear(); return }
-        // Also drops a press still held back for the settings swipe: sent after this release, it would stay
+        // Also drops a press still held back for the system-bars swipe: sent after this release, it would stay
         // down on the iPhone, because its own release is suppressed below.
         releaseCarPlayTouches()
         resizeTouchSuppressed = true
@@ -7378,7 +7368,6 @@ open class CarPlayHostActivity : ComponentActivity() {
         menuWirelessNetworkSignature = null
         settingsMenu?.visibility = View.GONE
         gestureOverlay?.visibility = View.VISIBLE
-        settingsGestureHint?.text = settingsGestureHintText()
         updateDebugOverlays()
         logLines.clear()
         appendLog(
@@ -7805,7 +7794,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     gestureStartX = pointerCentroid(event, horizontal = true)
                     gestureStartY = pointerCentroid(event, horizontal = false)
                     releaseCarPlayTouches()
-                    appendLog("Settings swipe tracking started; fingers=$gestureFingerCount")
+                    appendLog("System bars swipe tracking started; fingers=$gestureFingerCount")
                     return true
                 }
             }
@@ -7835,8 +7824,8 @@ open class CarPlayHostActivity : ComponentActivity() {
                 ) {
                     gestureTracking = false
                     if (deltaY > 0) {
+                        // Swipe-down settings were replaced by the CarPlay car button.
                         gestureSequenceActive = false
-                        openSettingsMenu()
                     } else {
                         // Keep swallowing remaining finger-up events. Forwarding a release
                         // without its matching press creates phantom taps inside CarPlay.

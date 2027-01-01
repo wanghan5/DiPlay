@@ -259,7 +259,6 @@
     <string name="i2c_device_path_contains_u_0000">Шлях пристрою I2C містить U+0000</string>
     <string name="i2c_device_path_is_required">Укажіть шлях пристрою I2C</string>
     <string name="image_is_not_ready">Зображення ще не готове</string>
-    <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">У CarPlay проведіть трьома пальцями вниз, щоб відкрити налаштування DiPlay.</string>
     <string name="instrument_contrast">Контрастність панелі приладів</string>
     <string name="instrument_theme">Тема панелі приладів</string>
     <string name="keep_bluetooth_and_wi_fi_on_your_iphone_pair_with_the_car">Тримайте Bluetooth і Wi-Fi на iPhone увімкненими. Спарте його з Bluetooth автомобіля, а потім виберіть тут. Надайте дозвіл «Пристрої поблизу», коли з’явиться запит.</string>
@@ -608,12 +607,11 @@
     <string name="turn_card_distance_m">%1$d м</string>
     <string name="turn_card_distance_km">%1$.1f км</string>
     <string name="turn_card_exit">Зʼїзд %1$d</string>
-    <string name="open_diplay_settings_hint">У CarPlay проведіть вниз %1$d пальцями, щоб відкрити швидке меню.</string>
     <string name="carplay_controls">Керування CarPlay</string>
-    <string name="settings_gesture_fingers">Швидке меню · свайп %1$d пальцями (торкніться, щоб змінити)</string>
-    <string name="settings_gesture_fingers_label">Швидке меню · кількість пальців</string>
+    <string name="settings_gesture_fingers">Системна панель · свайп угору %1$d пальцями (натисніть для зміни)</string>
+    <string name="settings_gesture_fingers_label">Системна панель · пальці для свайпу вгору</string>
     <string name="settings_gesture_fingers_option">%1$d пальців</string>
-    <string name="settings_gesture_fingers_hint">Виберіть кількість пальців, яку не використовує головний пристрій. BYD резервує свайп трьома пальцями вниз під панель кондиціонера.</string>
+    <string name="settings_gesture_fingers_hint">Виберіть кількість пальців, яку ваше головне пристроє не використовує для тимчасового показу системних панелей.</string>
     <string name="auto_car_hotspot_title">Автоматично вмикати точку доступу авто</string>
     <string name="auto_car_hotspot_description">Вмикає збережену точку доступу під час відкриття DiPlay. Перемикач автоматично запитує потрібні дозволи через ADB; підтвердьте запит на екрані авто. Для запуску після завантаження ввімкніть відкриття DiPlay після запуску авто. Назва й пароль зберігаються, точка доступу автоматично не вимикається.</string>
     <string name="settings_car_hotspot_config_title">Імпорт даних точки доступу автомобіля (експериментально)</string>
@@ -771,7 +769,7 @@
     <string name="car_button_icon">Значок</string>
     <string name="car_button_icon_custom">Власний значок</string>
     <string name="car_button_name">Назва</string>
-    <string name="car_button_description">CarPlay показує цей значок і назву у списку застосунків. Натисніть його, щоб відкрити меню швидких налаштувань. Зміни застосуються під час наступного підключення CarPlay.</string>
+    <string name="car_button_description">CarPlay показує цей значок і назву у списку застосунків. Натисніть його, щоб відкрити налаштування DiPlay. Зміни застосуються під час наступного підключення CarPlay.</string>
     <string name="car_button_saved_next_connection">Збережено. CarPlay покаже новий значок і назву під час наступного підключення.</string>
     <string name="settings_car_brand_title">Значок бренду</string>
     <string name="settings_car_brand_summary">Виберіть значок лінійки BYD, який CarPlay показує в списку застосунків. Назва оновлюється, лише якщо вона типова або збігається з назвою значка. Вибір значка замінює користувацьке зображення.</string>
@@ -851,8 +849,7 @@
     <string name="settings_discard_pending_message">Роздільна здатність, частота кадрів, підключення та інші змінені налаштування ще не збережені. «Зберегти та перепідключитися» застосує їх.</string>
     <string name="settings_discard_pending_confirm">Відкинути</string>
     <string name="settings_gesture_disabled">Вимкнено</string>
-    <string name="settings_gesture_disabled_hint">Жест проведення вниз для відкриття швидкого меню вимкнено.</string>
-    <string name="settings_gesture_disabled_action">Швидке меню · свайп вимкнено (торкніться, щоб змінити)</string>
+    <string name="settings_gesture_disabled_action">Системна панель · свайп угору вимкнено (натисніть для зміни)</string>
     <string name="bt_suspend_delay">Затримка паузи Bluetooth</string>
     <string name="bt_suspend_delay_option">%1$d с після підключення</string>
     <string name="bt_suspend_during_carplay">Призупинити Bluetooth авто під час CarPlay</string>
@@ -1022,7 +1019,7 @@
     <string name="settings_wifi_direct_scan_pause_description">У режимі Wi-Fi Direct автомобіль шукає мережі Wi-Fi кожні кілька секунд, і кожен пошук перериває музику й відео. Коли параметр увімкнено, DiPlay призупиняє пошук, поки працює CarPlay. Тоді автомобіль і сам не підключається до відомої мережі, наприклад до точки доступу телефона, доки CarPlay не завершиться; підключитися можна вручну в налаштуваннях Wi-Fi автомобіля. Вимкніть, щоб автомобіль підключався сам. Застосовується під час наступного підключення.</string>
     <string name="settings_car_hotspot_scan_pause_description">Деякі головні пристрої не вимикають свій Wi-Fi-клієнт поруч із точкою доступу автомобіля й регулярно шукають мережі; кожен пошук ненадовго перериває музику. Коли параметр увімкнено, DiPlay призупиняє цей пошук, поки працює CarPlay, і лише на таких пристроях. Тоді автомобіль і сам не підключається до відомої мережі, наприклад до точки доступу телефона, доки CarPlay не завершиться. Вимкніть, щоб автомобіль підключався сам. Застосовується під час наступного підключення.</string>
     <string name="temporary_system_bars">Показати системні панелі на 5 секунд</string>
-    <string name="temporary_system_bars_description">Коли увімкнено, проведіть угору кількістю пальців, заданою для меню DiPlay, щоб на п’ять секунд показати приховані панелі авто. Свайп униз як і раніше відкриває налаштування. Вимкніть при конфлікті жестів; деякі пристрої не підтримують показ.</string>
+    <string name="temporary_system_bars_description">Коли увімкнено, проведіть угору кількістю пальців, заданою для системної панелі, щоб на п’ять секунд показати приховані панелі авто. Вимкніть при конфлікті жестів; деякі пристрої не підтримують показ.</string>
     <string name="wheel_media_play_pause">Кнопка відтворення/паузи на кермі</string>
     <string name="wheel_media_play_pause_description">Призначте вільну кнопку керма або клавіатури для перемикання відтворення CarPlay. У тлі потрібна служба кнопок керма. Під час дзвінка або без підключення кнопка зберігає свою дію. Прошивка може перехоплювати деякі кнопки.</string>
     <string name="wheel_key_role_media_play_pause">Відтворення/пауза</string>

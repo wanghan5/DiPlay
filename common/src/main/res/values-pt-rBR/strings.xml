@@ -258,7 +258,6 @@
     <string name="i2c_device_path_contains_u_0000">O caminho do dispositivo I2C contém U+0000</string>
     <string name="i2c_device_path_is_required">O caminho do dispositivo I2C é obrigatório</string>
     <string name="image_is_not_ready">A imagem não está pronta</string>
-    <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">No CarPlay, deslize para baixo com três dedos para abrir as configurações do DiPlay.</string>
     <string name="instrument_contrast">Contraste do painel</string>
     <string name="instrument_theme">Tema do painel</string>
     <string name="keep_bluetooth_and_wi_fi_on_your_iphone_pair_with_the_car">Mantenha o Bluetooth e o Wi-Fi ligados no iPhone. Pareie com o Bluetooth do carro e selecione o seu iPhone aqui. Permita Dispositivos próximos quando pedido.</string>
@@ -670,12 +669,11 @@
     <string name="adb_cluster_routing">Iniciando o mapa do cluster pelo ADB…</string>
     <string name="adb_cluster_routed">Tarefa do cluster roteada; aguardando o mapa do iPhone</string>
     <string name="adb_cluster_route_failed">A inicialização do cluster falhou; exporte o diagnóstico.</string>
-    <string name="open_diplay_settings_hint">No CarPlay, deslize para baixo com %1$d dedos para abrir o menu rápido.</string>
     <string name="carplay_controls">Controles do CarPlay</string>
-    <string name="settings_gesture_fingers">Menu rápido · deslize com %1$d dedos (toque para mudar)</string>
-    <string name="settings_gesture_fingers_label">Menu rápido · dedos para deslizar para baixo</string>
+    <string name="settings_gesture_fingers">Barra do sistema · deslize para cima com %1$d dedos (toque para alterar)</string>
+    <string name="settings_gesture_fingers_label">Barra do sistema · dedos para deslizar para cima</string>
     <string name="settings_gesture_fingers_option">%1$d dedos</string>
-    <string name="settings_gesture_fingers_hint">Escolha um número de dedos que a sua central ainda não usa. A BYD usa o deslize para baixo com três dedos para o painel do ar-condicionado.</string>
+    <string name="settings_gesture_fingers_hint">Escolha um número de dedos que a sua central não use para o gesto de barras do sistema temporárias.</string>
     <string name="auto_car_hotspot_title">Ligar o hotspot do carro automaticamente</string>
     <string name="auto_car_hotspot_description">Inicia o hotspot do carro salvo quando o DiPlay abre. Ligar isto solicita automaticamente as permissões necessárias pelo ADB; permita o aviso na tela do carro. Ative “Abrir depois que o carro liga” para o início no boot. Mantém o nome e a senha do hotspot e nunca o desliga.</string>
     <string name="settings_car_hotspot_config_title">Importar os detalhes do hotspot do carro (experimental)</string>
@@ -842,7 +840,7 @@
     <string name="car_button_icon">Ícone</string>
     <string name="car_button_icon_custom">Ícone personalizado</string>
     <string name="car_button_name">Nome</string>
-    <string name="car_button_description">O CarPlay mostra este ícone e nome na lista de apps. Toque nele para abrir o menu de configurações rápidas. As mudanças valem na próxima vez que o CarPlay conectar.</string>
+    <string name="car_button_description">O CarPlay mostra este ícone e nome na lista de apps. Toque nele para abrir as configurações do DiPlay. As mudanças valem na próxima vez que o CarPlay conectar.</string>
     <string name="car_button_saved_next_connection">Salvo. O CarPlay mostra o novo ícone e nome na próxima vez que conectar.</string>
     <string name="this_head_unit_has_no_image_picker">Esta central não tem um seletor de imagens.</string>
 
@@ -974,8 +972,7 @@
     <string name="settings_discard_pending_message">Resolução, taxa de quadros, conexão e as outras configurações que você acabou de mudar ainda não foram salvas. Salvar e reconectar as aplica.</string>
     <string name="settings_discard_pending_confirm">Descartar</string>
     <string name="settings_gesture_disabled">Desligado</string>
-    <string name="settings_gesture_disabled_hint">O atalho de deslizar para baixo está desativado.</string>
-    <string name="settings_gesture_disabled_action">Menu rápido · deslize desativado (toque para mudar)</string>
+    <string name="settings_gesture_disabled_action">Barra do sistema · deslizar para cima desativado (toque para alterar)</string>
     <string name="bt_suspend_delay">Atraso para pausar o Bluetooth</string>
     <string name="bt_suspend_delay_option">%1$d s após conectar</string>
     <string name="bt_suspend_during_carplay">Pausar o Bluetooth do carro durante o CarPlay</string>
@@ -1070,7 +1067,7 @@
     <string name="settings_wifi_direct_scan_pause">Pausar a busca de Wi-Fi do carro durante o CarPlay · precisa de ADB</string>
     <string name="settings_wifi_direct_scan_pause_description">Pelo Wi-Fi Direct o carro procura redes Wi-Fi a cada poucos segundos, e cada busca faz a música e o vídeo travarem. Com isto ligado, o DiPlay pausa a busca enquanto o CarPlay roda. O carro então também não entra sozinho em uma rede conhecida, como o hotspot do seu telefone, até o CarPlay terminar; você ainda pode entrar em uma nas configurações de Wi-Fi do carro. Desligue para deixar o carro entrar automaticamente. Vale na próxima conexão.</string>
     <string name="temporary_system_bars">Barras de sistema temporárias (5 segundos)</string>
-    <string name="temporary_system_bars_description">Opcional: deslize para cima com o número de dedos do gesto de configurações para mostrar as barras de status/navegação ocultas do carro por cinco segundos; deslizar para baixo ainda abre as configurações do DiPlay. Desative em centrais com gestos conflitantes. Alguns firmwares podem ignorar a solicitação.</string>
+    <string name="temporary_system_bars_description">Opcional: deslize para cima com o número de dedos configurado para a barra do sistema para mostrar as barras de status/navegação ocultas do carro por cinco segundos. Desative em centrais com gestos conflitantes. Alguns firmwares podem ignorar a solicitação.</string>
     <string name="wheel_media_play_pause">Tecla de reproduzir/pausar no volante</string>
     <string name="wheel_media_play_pause_description">Atribua qualquer tecla disponível do volante ou do teclado para alternar a reprodução de música do CarPlay. Funciona enquanto o CarPlay roda, incluindo em segundo plano se o serviço de teclas do volante estiver ativado. Durante chamadas ou quando desconectado, o veículo mantém a tecla. Uma tecla reservada pelo firmware pode não chegar ao DiPlay.</string>
     <string name="wheel_key_role_media_play_pause">Reproduzir/pausar</string>

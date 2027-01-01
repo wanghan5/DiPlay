@@ -251,7 +251,6 @@
     <string name="i2c_device_path_contains_u_0000">I2C 设备路径包含 U+0000</string>
     <string name="i2c_device_path_is_required">必须填写 I2C 设备路径</string>
     <string name="image_is_not_ready">图片尚未准备好</string>
-    <string name="in_carplay_swipe_down_with_three_fingers_to_open_diplay_se">在 CarPlay 界面用三指向下滑动，可打开 DiPlay 设置。</string>
     <string name="instrument_contrast">仪表盘对比度</string>
     <string name="instrument_theme">仪表盘主题</string>
     <string name="keep_bluetooth_and_wi_fi_on_your_iphone_pair_with_the_car">保持 iPhone 的蓝牙和 Wi-Fi 开启。先与车机蓝牙配对，然后在此选择你的 iPhone。出现提示时允许“附近的设备”。</string>
@@ -635,12 +634,11 @@
     <string name="adb_cluster_routing">正在通过ADB启动仪表地图…</string>
     <string name="adb_cluster_routed">仪表窗口已移动，等待 iPhone 地图</string>
     <string name="adb_cluster_route_failed">仪表启动失败，请导出诊断。</string>
-    <string name="open_diplay_settings_hint">在 CarPlay 中用 %1$d 指下滑，以打开快捷菜单。</string>
     <string name="carplay_controls">CarPlay 操作</string>
-    <string name="settings_gesture_fingers">快捷菜单 · %1$d 指下滑（点按切换）</string>
-    <string name="settings_gesture_fingers_label">快捷菜单 · 下滑手指数</string>
+    <string name="settings_gesture_fingers">系统栏 · %1$d 指上滑（点按更改）</string>
+    <string name="settings_gesture_fingers_label">系统栏 · 上滑手指数量</string>
     <string name="settings_gesture_fingers_option">%1$d 指</string>
-    <string name="settings_gesture_fingers_hint">选择车机没有占用的手指数。比亚迪的三指下滑是空调面板，建议改用 2 指。</string>
+    <string name="settings_gesture_fingers_hint">选择车机尚未用于临时显示系统栏手势的手指数量。</string>
     <string name="auto_car_hotspot_title">自动开启热点</string>
     <string name="auto_car_hotspot_description">DiPlay 启动时开启车机热点。打开开关会自动通过 ADB 申请所需权限，请允许车机上的授权提示。配合“车辆启动后打开”可随开机启动。保留热点名称和密码，不会自动关闭热点。</string>
     <string name="settings_car_hotspot_config_title">导入车机热点详情（实验性）</string>
@@ -817,7 +815,7 @@
     <string name="car_button_icon">图标</string>
     <string name="car_button_icon_custom">自定义图标</string>
     <string name="car_button_name">名称</string>
-    <string name="car_button_description">CarPlay 会在应用列表中显示此图标和名称。点按即可打开快捷设置菜单。更改将在 CarPlay 下次连接时生效。</string>
+    <string name="car_button_description">CarPlay 会在应用列表中显示此图标和名称。点按即可打开 DiPlay 设置。更改将在 CarPlay 下次连接时生效。</string>
     <string name="car_button_saved_next_connection">已保存。CarPlay 将在下次连接时显示新的图标和名称。</string>
     <string name="settings_car_brand_title">车标品牌</string>
     <string name="settings_car_brand_summary">选择 CarPlay 在应用列表中显示的比亚迪车标。仅当名称仍为默认或车标名称时才一并更新；选择车标会替换自定义图片。</string>
@@ -969,8 +967,7 @@
     <string name="settings_discard_pending_message">你刚更改的分辨率、帧率、连接以及其余设置尚未保存。“保存并重新连接”会应用它们。</string>
     <string name="settings_discard_pending_confirm">放弃</string>
     <string name="settings_gesture_disabled">关闭</string>
-    <string name="settings_gesture_disabled_hint">已关闭向下滑动打开快捷菜单的手势。</string>
-    <string name="settings_gesture_disabled_action">快捷菜单 · 关闭下滑（点按切换）</string>
+    <string name="settings_gesture_disabled_action">系统栏 · 上滑已关闭（点按更改）</string>
     <string name="bt_suspend_delay">蓝牙暂停延时</string>
     <string name="bt_suspend_delay_option">连接 %1$d 秒后</string>
     <string name="bt_suspend_during_carplay">CarPlay 期间暂停车机蓝牙</string>
@@ -1077,7 +1074,7 @@
     <string name="settings_wifi_direct_scan_pause_description">Wi-Fi 直连时，车机每隔几秒搜索一次 Wi-Fi 网络，每次搜索都会让音乐和画面卡顿。开启后，CarPlay 运行期间 DiPlay 会暂停这个搜索。这段时间车机也不会自动连接已知网络（例如手机热点），可以在车机 Wi-Fi 设置里手动连接；CarPlay 结束后恢复。关闭后车机可以自动连接。下次连接时生效。</string>
     <string name="settings_car_hotspot_scan_pause_description">部分车机在车载热点运行时仍保持自身的 Wi-Fi 客户端开启，并定期搜索网络；每次搜索都会让音乐短暂中断。开启后，仅在这类车机上，CarPlay 运行期间 DiPlay 会暂停此搜索。在此期间，车辆也不会自动连接已知网络（例如手机热点），直到 CarPlay 结束。关闭此项可让车辆自动连接。下次连接时生效。</string>
     <string name="temporary_system_bars">临时显示系统栏（5 秒）</string>
-    <string name="temporary_system_bars_description">开启后，使用与 DiPlay 设置手势相同数量的手指向上滑动，暂时显示车机状态栏和导航栏 5 秒；向下滑动仍打开 DiPlay 设置。如果与车机手势冲突，请关闭此功能。部分设备可能无法显示。</string>
+    <string name="temporary_system_bars_description">开启后，使用配置的系统栏手势手指数量向上滑动，暂时显示车机状态栏和导航栏 5 秒。如果与车机手势冲突，请关闭此功能。部分设备可能无法显示。</string>
     <string name="wheel_media_play_pause">方向盘播放／暂停按钮</string>
     <string name="wheel_media_play_pause_description">将空闲的方向盘或键盘按键映射为 CarPlay 音乐播放／暂停。CarPlay 连接时可用；后台运行需要启用方向盘按键服务。通话或断开连接时保留车辆原有功能。车机可能拦截部分按键。</string>
     <string name="wheel_key_role_media_play_pause">播放／暂停</string>
