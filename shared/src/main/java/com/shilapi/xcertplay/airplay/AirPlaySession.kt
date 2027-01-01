@@ -48,7 +48,8 @@ interface AirPlaySessionListener {
     fun onCornerMask(session: AirPlaySession, png: ByteArray, displayWidth: Int) {}
     fun onTransportError(message: String) {}
     fun onDeviceInfo(session: AirPlaySession, info: AirPlayDeviceInfo) {}
-    fun onHostUiRequested(session: AirPlaySession) {}
+    /** Return true when the app opened its own settings instead of the car's home screen. */
+    fun onHostUiRequested(session: AirPlaySession): Boolean = false
     fun onCommand(session: AirPlaySession, type: String, params: Map<String, Any?>) {}
     /** Video in car: a playback message on a remote control session (X-Apple-StreamID). */
     fun onRemoteControlMessage(session: AirPlaySession, streamId: Long, message: Map<String, Any?>) {}
