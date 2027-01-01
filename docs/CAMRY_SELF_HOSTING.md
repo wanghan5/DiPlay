@@ -11,10 +11,7 @@
 1. 在 [Cloudflare 控制台](https://dash.cloudflare.com/) 创建 [Pages Direct Upload 项目](https://developers.cloudflare.com/pages/get-started/direct-upload/)，生产分支使用 `main`。记录项目名和实际生成的 `https://….pages.dev` 地址。再把长期使用的自定义 HTTPS 域名（例如 `updates.example.com`）绑定到这个 Pages 项目并开启代理。
 2. 在 **Storage & databases → KV** 创建一个命名空间，记录其 32 位十六进制 ID。站点的三个绑定 `META`、`RELEASE_ASSETS`、`RATE_KV` 都指向这一个命名空间，键前缀互不冲突。
 3. 新建一个 Cloudflare API Token，权限至少包含目标账户的 **Pages Edit** 和 **Workers KV Storage Edit**；记录 Account ID。发布 APK 和元数据走 KV REST API，站点部署走 Pages Direct Upload。
-4. 在 Pages 项目的生产环境设置两个加密 Secret，登录名默认为 `admin`。配置后重新部署才生效。
-   - `ADMIN_PASSWORD_HASH` 使用项目 Node 22.22+ 在本地执行 `npm --prefix update-service run hash-admin-password`，输入自选密码，保存输出的完整哈希。
-   - `ADMIN_SESSION_SECRET` 使用独立随机值，可用 `openssl rand -hex 32` 生成。不要放入 Git 或 GitHub 普通变量。
-5. 下载域名：可以继续使用同一个更新域名（`ASSET_BASE_URL` 不设置时默认等于 `UPDATE_API_BASE`），也可以再绑定一个指向同一 Pages 项目的自定义域名。不要使用 `*.r2.dev`。
+4. 下载域名：可以继续使用同一个更新域名（`ASSET_BASE_URL` 不设置时默认等于 `UPDATE_API_BASE`），也可以再绑定一个指向同一 Pages 项目的自定义域名。不要使用 `*.r2.dev`。
 
 ## 2. 在 GitHub 配置 release 环境
 
@@ -42,14 +39,14 @@ Environment secrets 按用途配置，已有值直接沿用。GitHub 不会从�
 
 把改动推送到自己的仓库后，在 [Actions](https://github.com/wanghan5/DiPlay/actions) 依次执行。
 
-1. **Deploy DiPlay update site**。确认能打开 `/admin/`。全新 KV 没有可供安装的版本，安装接口返回 503 属于预期。
-2. **Publish DiPlay update**。选择 stable，使用高于现有车机版本的版本号。工作流校验包名、签名、站点、禁用的 SDK 包名和两个认证文件。成功后先生成候选版本。
-3. 完成实车验收后，在 `/admin/` 选择该版本，发布范围选“全量”，保存并设为当前版本。白名单和 alpha 版本不进入装车助手。等待约 60 秒后访问 `/api/v1/install-kits/camry-a/stable/latest`，确认 `apps` 仅有 `diplay`、包名正确且下载可用。
-4. 用已配置此域名的车机客户端检查对应通道，下载并校验签名、版本和安装结果。旧客户端更换域名时需要先安装新构建。
+1. **Deploy DiPlay update site**。确认站点可访问。全新 KV 没有可供安装的版本，安装接口返回 503 属于预期。
+2. **Publish DiPlay update**。使用高于现有车机版本的版本号。工作流校验包名、签名、站点、禁用的 SDK 包名和两个认证文件；上传并验证后会自动把版本设为 stable 的当前版本，不再需要管理后台。
+3. 等待约 60 秒后访问 `/api/v1/install-kits/camry-a/stable/latest`，确认 `apps` 仅有 `diplay`、包名正确且下载可用。
+4. 用已配置此域名的车机客户端检查更新，下载并校验签名、版本和安装结果。旧客户端更换域名时需要先安装新构建。
 
 ## 4. GitHub Releases 备份与 KV 清理
 
-手动发布和每日预发布任务会向 GitHub Releases 备份以下文件，标签为 `v<版本>`。
+手动发布任务会向 GitHub Releases 备份以下文件，标签为 `v<版本>`。
 
 - APK 文件（保留 manifest 里的原始文件名）
 - `SHA256SUMS.txt`
@@ -57,9 +54,9 @@ Environment secrets 按用途配置，已有值直接沿用。GitHub 不会从�
 
 上传完成后会运行 `scripts/prune-kv.mjs`：统计 KV 中所有已发布 APK 的大小，**超过 850 MiB 时从最老的版本开始删**（先删 APK 分片，再删 release 快照），直到回到预算内。删除前会检查对应 GitHub Release 是否已经存在且 APK 大小、`SHA256SUMS.txt`、`release.json` 都齐全；**没备份成功的版本永远不会被删**。当前版本（`latest.json` / `latest-all.json` 指向的版本）也不会被删；每删完一个渠道会重建派生索引。
 
-已有的历史版本可以手动补传：在 Actions 里运行 **Back up release history to GitHub Releases**（可勾选 `dry_run` 只打印计划）。它会遍历 KV 里 `stable`、`beta`、`alpha` 和 installer 的全部历史快照，把 GitHub 上还没有的版本补传；如果某个旧 APK 已经不在 KV，会尝试快照里的 CNB 镜像地址。补传后同样会清理 KV。
+已有的历史版本可以手动补传：在 Actions 里运行 **Back up release history to GitHub Releases**（可勾选 `dry_run` 只打印计划）。它会遍历 KV 里 `stable` 和 installer 的历史快照，把 GitHub 上还没有的版本补传；如果某个旧 APK 已经不在 KV，会尝试快照里的 CNB 镜像地址。补传后同样会清理 KV。
 
-需要恢复某个旧版本时，从对应 GitHub Release 下载 APK、`SHA256SUMS.txt` 和 `release.json`，按 `release.json` 的 `artifacts[0].key` / `checksumsKey` 用 `scripts/kv-cli.mjs put` 放回 KV，再把快照 JSON 放回 `apps/<app>/<platform>/<channel>/releases/<releaseKey>.json`，最后在 `/admin/` 里把它设为当前版本。GitHub Releases 上的历史副本不会被自动删除。
+需要恢复某个旧版本时，从对应 GitHub Release 下载 APK、`SHA256SUMS.txt` 和 `release.json`，按 `release.json` 的 `artifacts[0].key` / `checksumsKey` 用 `scripts/kv-cli.mjs put` 放回 KV，再把快照 JSON 放回 `apps/<app>/<platform>/stable/releases/<releaseKey>.json`，最后用 `scripts/promote-release.mjs --channel stable --release-key <releaseKey>` 把它设为当前版本。GitHub Releases 上的历史副本不会被自动删除。
 
 > KV 免费计划每账号只有 1 GB，且没有生命周期规则；清理预算默认 850 MiB，留出元数据和反馈的空间。可在 `prune-kv.mjs --max-bytes` 或工作流里调整。
 

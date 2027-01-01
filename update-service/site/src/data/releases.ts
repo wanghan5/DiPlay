@@ -1,5 +1,5 @@
 import { UPDATE_API_BASE } from './updates';
-export type ChannelKey = 'stable' | 'beta';
+export type ChannelKey = 'stable';
 
 export type ReleaseArtifact = {
   name: string;
@@ -39,12 +39,9 @@ export async function fetchReleases(channel: ChannelKey, base = ''): Promise<Rel
 export async function fetchReleasesForBuild(
   base = UPDATE_API_BASE,
 ): Promise<Record<ChannelKey, Release[]>> {
-  const [stable, beta] = await Promise.allSettled([
-    fetchReleases('stable', base),
-    fetchReleases('beta', base),
-  ]);
-  return {
-    stable: stable.status === 'fulfilled' ? stable.value : [],
-    beta: beta.status === 'fulfilled' ? beta.value : [],
-  };
+  try {
+    return { stable: await fetchReleases('stable', base) };
+  } catch {
+    return { stable: [] };
+  }
 }

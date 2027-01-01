@@ -1,4 +1,4 @@
-export type ChannelKey = 'stable' | 'beta';
+export type ChannelKey = 'stable';
 
 export type UpdateArtifact = {
   name: string;
@@ -45,7 +45,7 @@ export async function fetchUpdateChannel(key: ChannelKey): Promise<UpdateChannel
 
   return {
     key,
-    label: key === 'stable' ? '稳定版' : '测试版',
+    label: '稳定版',
     manifest,
     artifact,
   };

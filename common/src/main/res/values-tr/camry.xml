@@ -87,27 +87,13 @@
   <string name="airplay_session_timeout">CarPlay session setup timed out</string>
   <string name="airplay_first_frame_timeout">The CarPlay display did not start in time</string>
   <string name="settings_update_flavor_note">This update is for the DiPlay Camry A navigation adaptation, not an update for the original DiPlay.</string>
-  <string name="settings_update_channel">Update channel</string>
-  <string name="update_channel_stable">Stable</string>
-  <string name="update_channel_beta">Beta</string>
-  <string name="update_channel_alpha">Alpha</string>
-  <string name="settings_update_beta_warning">Beta updates may be unstable. You can switch back to Stable at any time; an installed beta build is not downgraded.</string>
-  <string name="settings_update_alpha_warning">Alpha updates are early test builds and may be unstable. You can switch back to Stable or Beta at any time; an installed alpha build is not downgraded.</string>
-  <string name="settings_update_channel_busy">Finish the current download before switching channels.</string>
   <string name="update_channel_unavailable">No release is available for this channel.</string>
-  <string name="update_channel_switch_title">Switch update channel</string>
-  <string name="update_channel_switch_discard">Switching channels will discard the downloaded update. Continue?</string>
-  <string name="update_channel_switch_confirm">Switch</string>
-  <string name="update_available_home_beta">Beta update available · %1$s</string>
-  <string name="update_available_home_alpha">Alpha update available · %1$s</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">Got it</string>
 
 
 
   <string name="update_available_connection">New version %1$s is available</string>
-  <string name="update_available_connection_beta">New beta version %1$s is available</string>
-  <string name="update_available_connection_alpha">New alpha version %1$s is available</string>
   <string name="update_available_connection_action">Tap to upgrade in About</string>
   <string name="settings_show_free_safety_notice">Show free-use and safety notice</string>
   <string name="settings_show_free_safety_notice_description">Show the free-use and safety warning on the DiPlay home and connection screens. Turning this off only hides this notice; the initial notice and open-source license information remain.</string>

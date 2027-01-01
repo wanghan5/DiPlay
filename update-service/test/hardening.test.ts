@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { latestManifestResponse } from "../functions/_shared/latest";
-import { onRequestPost as login } from "../functions/api/v1/admin/login";
 import { onRequestGet as publicReleases } from "../functions/api/v1/apps/[appId]/[platform]/[channel]/releases";
 
-const PASSWORD = "correct horse battery staple";
-const HASH = "000102030405060708090a0b0c0d0e0f:49d49c25f597846209f0d92e7770ab64e1c75e94b4ce6c509265ee67175d2a1e:100000";
 
 function latestCall(url: string) {
   return {
@@ -16,33 +13,6 @@ function latestCall(url: string) {
 async function latest(url: string) {
   const { request, env } = latestCall(url);
   return latestManifestResponse(request, env as never, "diplay", "android", "stable");
-}
-
-function loginContext(body: unknown, rateKv?: { get: (k: string) => Promise<string | null>; put: (k: string, v: string, o?: unknown) => Promise<void>; delete: (k: string) => Promise<void> }) {
-  const request = new Request("https://upd.example.com/api/v1/admin/login", {
-    method: "POST",
-    headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.9" },
-    body: JSON.stringify(body),
-  });
-  return {
-    request,
-    env: {
-      ADMIN_USERNAME: "admin",
-      ADMIN_PASSWORD_HASH: HASH,
-      ADMIN_SESSION_SECRET: "s".repeat(48),
-      ...(rateKv ? { RATE_KV: rateKv } : {}),
-    },
-  } as never;
-}
-
-function memoryKv(initial: Record<string, string> = {}) {
-  const store = new Map(Object.entries(initial));
-  return {
-    store,
-    get: async (key: string) => store.get(key) ?? null,
-    put: async (key: string, value: string) => { store.set(key, value); },
-    delete: async (key: string) => { store.delete(key); },
-  };
 }
 
 describe("latest input validation", () => {
@@ -61,36 +31,6 @@ describe("latest input validation", () => {
     const response = await latest("https://upd.example.com/api/v1/apps/diplay/android/stable/latest?arch=arm64%2Cx86");
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "invalid_arch" });
-  });
-});
-
-describe("admin login rate limiting", () => {
-  it("returns 429 once the failure budget is spent", async () => {
-    const kv = memoryKv();
-    for (let attempt = 0; attempt < 10; attempt += 1) {
-      const response = await login(loginContext({ username: "admin", password: "wrong" }, kv));
-      expect(response.status).toBe(401);
-    }
-    const blocked = await login(loginContext({ username: "admin", password: "wrong" }, kv));
-    expect(blocked.status).toBe(429);
-    expect(await blocked.json()).toEqual({ error: "too_many_attempts" });
-  });
-
-  it("clears the failure counter on a successful login", async () => {
-    const kv = memoryKv({ "admin-login-fail:203.0.113.9": "9" });
-    const response = await login(loginContext({ username: "admin", password: PASSWORD }, kv));
-    expect(response.status).toBe(200);
-    expect(kv.store.has("admin-login-fail:203.0.113.9")).toBe(false);
-  });
-
-  it("works without a KV binding (limiter disabled)", async () => {
-    const response = await login(loginContext({ username: "admin", password: PASSWORD }));
-    expect(response.status).toBe(200);
-  });
-
-  it("does not leak credentials through CORS headers", async () => {
-    const response = await login(loginContext({ username: "admin", password: "wrong" }, memoryKv()));
-    expect(response.headers.get("access-control-allow-origin")).toBeNull();
   });
 });
 

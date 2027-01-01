@@ -19,7 +19,7 @@ export async function getStaticPaths() {
     params: { channel: ChannelKey; code: string };
     props: { channel: ChannelKey; release: Release };
   }> = [];
-  for (const channel of ['stable', 'beta'] as const) {
+  for (const channel of ['stable'] as const) {
     for (const release of channels[channel]) {
       const key = `${channel}-${release.versionCode}`;
       if (seen.has(key)) continue;
@@ -37,7 +37,7 @@ type Props = { channel: ChannelKey; release: Release };
 const { channel, release } = Astro.props as Props;
 
 const versionLabel = releaseDisplayName(release);
-const channelLabel = channel === 'stable' ? '正式版' : '内测版';
+const channelLabel = '正式版';
 const publishedAt = release.publishedAt
   ? new Date(release.publishedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
   : '发布时间未知';

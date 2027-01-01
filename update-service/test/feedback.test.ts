@@ -1,16 +1,10 @@
 import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { createSession, sessionCookieName } from "../functions/_shared/admin-auth";
 import { feedbackKeys, sha256Hex } from "../functions/_shared/feedback";
 import { onRequestPost as upload } from "../functions/api/v1/apps/[appId]/feedback";
-import { onRequestGet as listFeedback } from "../functions/api/v1/admin/feedback/index";
-import { onRequestDelete, onRequestGet as detailFeedback } from "../functions/api/v1/admin/feedback/[id]";
-import { onRequestGet as downloadBundle } from "../functions/api/v1/admin/feedback/[id]/bundle";
 
 const APP = "diplay";
 const BASE = "https://upd.example.com";
-const ADMIN_USERNAME = "admin";
-const ADMIN_SECRET = "feedback-test-session-secret";
 
 function feedbackId(seed: number): string {
   return seed.toString(16).padStart(32, "0");
@@ -161,35 +155,6 @@ async function uploadValid(bucket: Bucket, seed: number, options: CallOptions = 
   return { id, bytes, response };
 }
 
-async function adminContext(bucket: Bucket) {
-  const env = {
-    META: bucket,
-    ADMIN_USERNAME,
-    ADMIN_PASSWORD_HASH: "unused",
-    ADMIN_SESSION_SECRET: ADMIN_SECRET,
-  };
-  const token = await createSession(env as never);
-  return {
-    env: env as never,
-    headers: { cookie: `${sessionCookieName}=${token}` },
-  };
-}
-
-function call(
-  handler: unknown,
-  env: never,
-  options: { url?: string; method?: string; headers?: Record<string, string>; params?: Record<string, string> },
-) {
-  return (handler as (context: never) => Promise<Response>)({
-    request: new Request(options.url ?? `${BASE}/api/v1/admin/feedback`, {
-      method: options.method ?? "GET",
-      headers: options.headers ?? {},
-    }),
-    env,
-    params: options.params ?? {},
-  } as never);
-}
-
 describe("feedback upload", () => {
   it("archives a valid bundle under objects/index/by-id keys", async () => {
     const bucket = memoryBucket();
@@ -230,14 +195,6 @@ describe("feedback upload", () => {
     const keys = feedbackKeys(APP, id, body.receivedAt);
     const index = JSON.parse(new TextDecoder().decode(bucket.store.get(keys.indexKey)!));
     expect(index.clientId).toBe(clientId);
-
-    const { env, headers } = await adminContext(bucket);
-    const detail = await call(detailFeedback, env, {
-      headers,
-      url: `${BASE}/api/v1/admin/feedback/${id}`,
-      params: { id },
-    });
-    expect((await detail.json() as any).clientId).toBe(clientId);
 
     const emptyId = feedbackId(102);
     const emptyBytes = bundleBytes(emptyId, { clientId, description: "   " });
@@ -450,95 +407,5 @@ describe("feedback upload", () => {
     const bytes = bundleBytes(id);
     const response = await post(bucket, { appId: "Bad App", bytes, meta: await metaFor(id, bytes) });
     expect(response.status).toBe(400);
-  });
-});
-
-describe("admin feedback API", () => {
-  it("requires an admin session", async () => {
-    const bucket = memoryBucket();
-    const env = { META: bucket, ADMIN_USERNAME, ADMIN_PASSWORD_HASH: "unused", ADMIN_SESSION_SECRET: ADMIN_SECRET } as never;
-    const id = feedbackId(30);
-    expect((await call(listFeedback, env, { url: `${BASE}/api/v1/admin/feedback` })).status).toBe(401);
-    expect((await call(detailFeedback, env, { url: `${BASE}/api/v1/admin/feedback/${id}`, params: { id } })).status).toBe(401);
-    expect((await call(downloadBundle, env, { url: `${BASE}/api/v1/admin/feedback/${id}/bundle`, params: { id } })).status).toBe(401);
-    expect((await call(onRequestDelete, env, { method: "DELETE", url: `${BASE}/api/v1/admin/feedback/${id}`, params: { id } })).status).toBe(401);
-  });
-
-  it("lists newest first without the report preview", async () => {
-    const bucket = memoryBucket();
-    const first = await uploadValid(bucket, 31);
-    await new Promise((resolve) => setTimeout(resolve, 2));
-    const second = await uploadValid(bucket, 32);
-    const { env, headers } = await adminContext(bucket);
-
-    const response = await call(listFeedback, env, { headers, url: `${BASE}/api/v1/admin/feedback?limit=50` });
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
-    expect(body.items).toHaveLength(2);
-    expect(body.items[0].id).toBe(second.id);
-    expect(body.items[1].id).toBe(first.id);
-    expect(body.items[0].reportPreview).toBeUndefined();
-    expect(body.items[0].previewTruncated).toBe(false);
-    expect(body.truncated).toBe(false);
-  });
-
-  it("returns the index with the report preview on detail", async () => {
-    const bucket = memoryBucket();
-    const { id } = await uploadValid(bucket, 33);
-    const { env, headers } = await adminContext(bucket);
-
-    const response = await call(detailFeedback, env, { headers, url: `${BASE}/api/v1/admin/feedback/${id}`, params: { id } });
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as any;
-    expect(body.id).toBe(id);
-    expect(body.reportPreview).toContain("state: failed");
-    expect(body.description).toBe("cannot connect");
-
-    const missing = feedbackId(3333);
-    const notFound = await call(detailFeedback, env, { headers, url: `${BASE}/api/v1/admin/feedback/${missing}`, params: { id: missing } });
-    expect(notFound.status).toBe(404);
-  });
-
-  it("streams the bundle as an attachment with nosniff", async () => {
-    const bucket = memoryBucket();
-    const { id, bytes } = await uploadValid(bucket, 34);
-    const { env, headers } = await adminContext(bucket);
-
-    const response = await call(downloadBundle, env, { headers, url: `${BASE}/api/v1/admin/feedback/${id}/bundle`, params: { id } });
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toBe("application/zip");
-    expect(response.headers.get("content-disposition")).toBe(`attachment; filename="diplay-feedback-${id}.zip"`);
-    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    const downloaded = new Uint8Array(await response.arrayBuffer());
-    expect(downloaded).toEqual(bytes);
-  });
-
-  it("deletes the bundle, index and pointer and then reports 404", async () => {
-    const bucket = memoryBucket();
-    const uploaded = await uploadValid(bucket, 35);
-    const { env, headers } = await adminContext(bucket);
-    const receivedAt = ((await uploaded.response.json()) as any).receivedAt as number;
-    const keys = feedbackKeys(APP, uploaded.id, receivedAt);
-
-    const response = await call(onRequestDelete, env, {
-      method: "DELETE",
-      headers,
-      url: `${BASE}/api/v1/admin/feedback/${uploaded.id}`,
-      params: { id: uploaded.id },
-    });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
-    expect(bucket.store.has(keys.objectKey)).toBe(false);
-    expect(bucket.store.has(keys.indexKey)).toBe(false);
-    expect(bucket.store.has(keys.pointerKey)).toBe(false);
-
-    const again = await call(onRequestDelete, env, {
-      method: "DELETE",
-      headers,
-      url: `${BASE}/api/v1/admin/feedback/${uploaded.id}`,
-      params: { id: uploaded.id },
-    });
-    expect(again.status).toBe(404);
   });
 });

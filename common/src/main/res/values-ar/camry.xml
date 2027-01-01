@@ -90,27 +90,13 @@
   <string name="airplay_session_timeout">انتهت مهلة إعداد جلسة CarPlay</string>
   <string name="airplay_first_frame_timeout">لم تبدأ شاشة CarPlay في الوقت المحدد</string>
   <string name="settings_update_flavor_note">هذا التحديث مخصص لنسخة DiPlay كامري A مع الملاحة، وليس تحديثًا لإصدار DiPlay الأصلي.</string>
-  <string name="settings_update_channel">قناة التحديث</string>
-  <string name="update_channel_stable">الإصدار المستقر</string>
-  <string name="update_channel_beta">بيتا</string>
-  <string name="update_channel_alpha">Alpha</string>
-  <string name="settings_update_beta_warning">قد تكون تحديثات بيتا غير مستقرة. يمكنك العودة إلى الإصدار المستقر في أي وقت؛ لن يتم تخفيض إصدار بيتا المثبت.</string>
-  <string name="settings_update_alpha_warning">Alpha updates are early test builds and may be unstable. You can switch back to Stable or Beta at any time; an installed alpha build is not downgraded.</string>
-  <string name="settings_update_channel_busy">انتظر حتى يكتمل التنزيل الحالي قبل تغيير القناة.</string>
   <string name="update_channel_unavailable">لا يوجد إصدار متاح لهذه القناة.</string>
-  <string name="update_channel_switch_title">تغيير قناة التحديث</string>
-  <string name="update_channel_switch_discard">سيؤدي تغيير القناة إلى تجاهل التحديث الذي تم تنزيله. هل تريد المتابعة؟</string>
-  <string name="update_channel_switch_confirm">تغيير</string>
-  <string name="update_available_home_beta">يتوفر تحديث بيتا · %1$s</string>
-  <string name="update_available_home_alpha">Alpha update available · %1$s</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">فهمت</string>
 
 
 
   <string name="update_available_connection">يتوفر إصدار جديد %1$s</string>
-  <string name="update_available_connection_beta">يتوفر إصدار بيتا جديد %1$s</string>
-  <string name="update_available_connection_alpha">New alpha version %1$s is available</string>
   <string name="update_available_connection_action">انقر للترقية من صفحة «حول»</string>
   <string name="settings_show_free_safety_notice">إظهار تنبيه الاستخدام المجاني والسلامة</string>
   <string name="settings_show_free_safety_notice_description">يعرض تنبيه الاستخدام المجاني والمخاطر الأمنية في شاشة DiPlay الرئيسية وشاشة انتظار الاتصال. إيقاف هذا الخيار يخفي هذا التنبيه فقط، وتبقى رسالة التشغيل الأولى ومعلومات تراخيص المصادر المفتوحة ظاهرة.</string>

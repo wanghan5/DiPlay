@@ -113,8 +113,6 @@ import com.shilapi.xcertplay.update.BuildIntegrity
 import com.shilapi.xcertplay.update.UpdateApkExport
 import com.shilapi.xcertplay.update.UpdateAvailability
 import com.shilapi.xcertplay.update.UpdateCatalog
-import com.shilapi.xcertplay.update.UpdateChannel
-import com.shilapi.xcertplay.update.UpdateChannelStore
 import com.shilapi.xcertplay.update.UpdateChecksums
 import com.shilapi.xcertplay.update.UpdateClient
 import com.shilapi.xcertplay.update.UpdateDownloadCache
@@ -491,7 +489,6 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         availableUpdate = UpdateAvailability.available(
             this,
             installedVersionCode(),
-            UpdateChannelStore.load(this),
         )
         enforceInterfaceSize()
         refreshAppearance()
@@ -984,7 +981,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }
         // The background check runs two minutes after opening, usually while CarPlay is in front: what it
         // found shows when DiPlay comes back, not only after the activity is created again.
-        availableUpdate = UpdateAvailability.available(this, installedVersionCode(), UpdateChannelStore.load(this))
+        availableUpdate = UpdateAvailability.available(this, installedVersionCode())
         // Back from the car settings: refresh the car hotspot reminder on the home page.
         if (!initialLaunch && !adbSwitchChangePending && !pausedForAdbSwitchChange &&
             (page == "home" || page == "settings" || page == "connection" || page == "setup")) render()
@@ -1532,14 +1529,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             setPadding(0, dp(2), 0, 0)
         })
         availableUpdate?.let { release ->
-            val message = getString(
-                when (UpdateChannelStore.load(this)) {
-                    UpdateChannel.BETA -> R.string.update_available_home_beta
-                    UpdateChannel.ALPHA -> R.string.update_available_home_alpha
-                    else -> R.string.update_available_home
-                },
-                release.tagName,
-            )
+            val message = getString(R.string.update_available_home, release.tagName)
             val tint = { alpha: Int -> (WARNING and 0x00FFFFFF) or (alpha shl 24) }
             val chip = GradientDrawable().apply {
                 setColor(tint(0x26))
@@ -3534,7 +3524,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         // cached is offered directly instead of asking for another check. The Settings search builds
         // this page detached to index it; that must not look like a visit to About.
         if (searchIndexSink == null && updateStage == UpdateStage.IDLE && updateRelease == null) {
-            UpdateAvailability.available(this, installedVersionCode(), UpdateChannelStore.load(this))?.let { release ->
+            UpdateAvailability.available(this, installedVersionCode())?.let { release ->
                 updateRelease = release
                 // "Up to date" from an earlier check here must not stand above the Download button.
                 updateMessage = null
@@ -3699,20 +3689,6 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             else -> updateStage
         }
         val container = column().apply { setPadding(0, dp(12), 0, 0) }
-        updateChannelControl(container)
-        when (UpdateChannelStore.load(this)) {
-            UpdateChannel.BETA -> container.addView(
-                label(getString(R.string.settings_update_beta_warning), 14, MUTED).apply {
-                    setPadding(0, 0, 0, dp(8))
-                },
-            )
-            UpdateChannel.ALPHA -> container.addView(
-                label(getString(R.string.settings_update_alpha_warning), 14, MUTED).apply {
-                    setPadding(0, 0, 0, dp(8))
-                },
-            )
-            else -> Unit
-        }
         container.addView(label(getString(R.string.settings_update_flavor_note), 14, MUTED).apply {
             setPadding(0, 0, 0, dp(8))
         })
@@ -3757,86 +3733,16 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         return container
     }
 
-    private fun updateChannelControl(parent: LinearLayout) {
-        val channels = UpdateChannel.entries
-        val current = UpdateChannelStore.load(this)
-        val labels = channels.map { getString(it.labelRes) }
-        val busy = updateStage == UpdateStage.DOWNLOADING || updateStage == UpdateStage.VERIFYING
-        val title = getString(R.string.settings_update_channel)
-        val control = button("$title · ${labels[current.ordinal]}", false) {}
-        control.isEnabled = !busy
-        control.setOnClickListener {
-            if (busy) return@setOnClickListener
-            var pending = channels.indexOf(current)
-            appDialogBuilder()
-                .setTitle(title)
-                .setSingleChoiceItems(labels.toTypedArray(), pending) { _, index -> pending = index }
-                .setPositiveButton(getString(R.string.save)) { _, _ ->
-                    val selected = channels[pending]
-                    if (selected != UpdateChannelStore.load(this)) switchUpdateChannel(selected)
-                }
-                .setNegativeButton(getString(R.string.cancel), null)
-                .show()
-        }
-        parent.addView(control, matchButton(0, 60))
-        if (busy) {
-            parent.addView(label(getString(R.string.settings_update_channel_busy), 13, MUTED).apply {
-                setPadding(0, dp(8), 0, 0)
-            })
-        }
-        parent.addView(space(12))
-    }
-
-    private fun switchUpdateChannel(channel: UpdateChannel) {
-        val hasDownloadedUpdate = updateFile != null || updateStage == UpdateStage.READY ||
-            updateSavedUri != null || updateSavedPath != null
-        if (hasDownloadedUpdate) {
-            appDialogBuilder()
-                .setTitle(getString(R.string.update_channel_switch_title))
-                .setMessage(getString(R.string.update_channel_switch_discard))
-                .setPositiveButton(getString(R.string.update_channel_switch_confirm)) { _, _ ->
-                    applyUpdateChannel(channel)
-                }
-                .setNegativeButton(getString(R.string.cancel), null)
-                .show()
-            return
-        }
-        applyUpdateChannel(channel)
-    }
-
-    private fun applyUpdateChannel(channel: UpdateChannel) {
-        discardDownloadedUpdate()
-        UpdateChannelStore.save(this, channel)
-        updateGeneration += 1
-        availableUpdate = null
-        updateRelease = null
-        updateMessage = null
-        updateProgress = null
-        updateStage = UpdateStage.IDLE
-        UpdateAvailability.resetForChannelChange(this)
-        checkForUpdates()
-    }
-
-    private fun discardDownloadedUpdate() {
-        updateFile?.parentFile?.let { UpdateDownloadCache.release(it, delete = true) }
-        updateFile = null
-        updateSavedUri?.let { uri -> runCatching { contentResolver.delete(uri, null, null) } }
-        updateSavedPath?.let { path -> runCatching { File(path).takeIf { it.isAbsolute }?.delete() } }
-        updateSavedUri = null
-        updateSavedPath = null
-    }
-
-    @Volatile internal var latestReleaseSupplier: (UpdateChannel) -> UpdateLookupResult = ::latestRelease
+    @Volatile internal var latestReleaseSupplier: () -> UpdateLookupResult = ::latestRelease
 
     private fun checkForUpdates() {
         val ready = updateRelease?.takeIf { updateStage == UpdateStage.READY }
         updateStage = UpdateStage.CHECKING
         updateMessage = null
         val generation = ++updateGeneration
-        val channel = UpdateChannelStore.load(this)
         render()
         updateCheckWorker(Runnable {
-            val outcome = runCatching { latestReleaseSupplier(channel) }
+            val outcome = runCatching { latestReleaseSupplier() }
             runOnUiThread {
                 if (generation != updateGeneration || isFinishing || isDestroyed) return@runOnUiThread
                 outcome.fold(
@@ -3849,7 +3755,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                         when (result) {
                             is UpdateLookupResult.Available -> {
                                 availableUpdate = result.release
-                                UpdateAvailability.save(this, result.release, channel)
+                                UpdateAvailability.save(this, result.release)
                                 updateRelease = result.release
                                 updateStage = if (keep) UpdateStage.READY else UpdateStage.AVAILABLE
                             }
@@ -3890,7 +3796,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         })
     }
 
-    private fun latestRelease(channel: UpdateChannel): UpdateLookupResult {
+    private fun latestRelease(): UpdateLookupResult {
         val securityEvidence = BuildIntegrity.evidence(this)
         Log.i(
             "DiPlay-Update",
@@ -3899,7 +3805,6 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         return UpdateReleaseLookup.latest(
             installedVersionCode(),
             userAgent(),
-            channel,
             clientId = checkNotNull(StableClientId.get(this)) { "Update client ID unavailable" },
             securityEvidence = securityEvidence,
             mockResponse = { UpdateSecurityMock.response(this) },
@@ -3910,7 +3815,6 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         availableUpdate = UpdateAvailability.available(
             this,
             installedVersionCode(),
-            UpdateChannelStore.load(this),
         )
     }
 
@@ -3948,7 +3852,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         // About is checking, downloading or has an update ready to install.
         if (updateStage == UpdateStage.CHECKING || updateStage == UpdateStage.DOWNLOADING ||
             updateStage == UpdateStage.VERIFYING || updateStage == UpdateStage.READY) return
-        val release = UpdateAvailability.available(this, installedVersionCode(), UpdateChannelStore.load(this)) ?: return
+        val release = UpdateAvailability.available(this, installedVersionCode()) ?: return
         // About already showed this one. A release found after that visit is still news.
         if (updateRelease?.tagName == release.tagName) return
         if (!UpdateAvailability.shouldPrompt(this, release)) return
@@ -4006,14 +3910,13 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         updateProgress = null
         updateMessage = null
         val generation = ++updateGeneration
-        val channel = UpdateChannelStore.load(this)
         render()
         Thread({
             // Each attempt owns its files, including across activity recreation.
             val directory = UpdateDownloadCache.begin(this)
             val outcome = runCatching {
                 // The cached release can be a day old. Download the newest one.
-                release = when (val latest = latestReleaseSupplier(channel)) {
+                release = when (val latest = latestReleaseSupplier()) {
                     is UpdateLookupResult.Available -> latest.release
                     is UpdateLookupResult.UpToDate -> throw NoNewerReleaseException()
                     is UpdateLookupResult.ChannelUnavailable ->
@@ -4033,7 +3936,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                     if (generation != updateGeneration || isFinishing || isDestroyed) return@runOnUiThread
                     updateRelease = release
                     availableUpdate = release
-                    UpdateAvailability.save(this, release, channel)
+                    UpdateAvailability.save(this, release)
                 }
                 refreshUpdateUi(generation)
                 val checksumsFile = File(directory, UpdateCatalog.CHECKSUMS_FILE)

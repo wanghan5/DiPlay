@@ -1,9 +1,8 @@
 ---
-import AdminUserMenu from './AdminUserMenu.vue';
 import { site } from '../data/site.ts';
 
 interface Props {
-  current?: 'home' | 'history' | 'admin';
+  current?: 'home' | 'history';
 }
 
 const { current = 'home' } = Astro.props;
@@ -36,8 +35,6 @@ const beforeHref = isHome ? '#before' : '/#before';
           GitHub
         </a>
       </nav>
-
-      {current === 'admin' && <AdminUserMenu client:load />}
 
       <button
         class="menu-toggle"
@@ -117,10 +114,6 @@ const beforeHref = isHome ? '#before' : '/#before';
     });
 
     document.addEventListener('click', (event) => {
-      if (event.target instanceof Element && event.target.closest('[data-admin-user-trigger]')) {
-        if (isOpen()) setOpen(false);
-        return;
-      }
       if (!isOpen() || header.contains(event.target)) return;
       setOpen(false);
     });

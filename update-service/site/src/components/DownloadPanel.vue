@@ -6,19 +6,16 @@ import { fetchUpdateChannel, formatUpdateSize, type UpdateChannel } from '../dat
 
 const props = defineProps<{
   initialStable: UpdateChannel | null;
-  initialBeta: UpdateChannel | null;
 }>();
 
 const stable = ref(props.initialStable);
-const beta = ref(props.initialBeta);
 
 onMounted(async () => {
-  const [stableResult, betaResult] = await Promise.allSettled([
-    fetchUpdateChannel('stable'),
-    fetchUpdateChannel('beta'),
-  ]);
-  if (stableResult.status === 'fulfilled') stable.value = stableResult.value;
-  if (betaResult.status === 'fulfilled') beta.value = betaResult.value;
+  try {
+    stable.value = await fetchUpdateChannel('stable');
+  } catch {
+    // Keep the manifest baked in at build time.
+  }
 });
 </script>
 
@@ -26,13 +23,6 @@ onMounted(async () => {
   <div class="download-panel">
     <div class="actions-primary">
       <DownloadButton :channel="stable" label="下载稳定版" unavailable-text="暂无稳定版" />
-      <DownloadButton
-        :channel="beta"
-        label="下载测试版"
-        tone="secondary"
-        icon="flask"
-        unavailable-text="暂无测试版"
-      />
     </div>
 
     <div class="actions-secondary">
@@ -97,16 +87,6 @@ onMounted(async () => {
       <span v-if="formatUpdateSize(stable.artifact.size)">大小 {{ formatUpdateSize(stable.artifact.size) }}</span>
       <span v-if="stable.artifact.sha256" class="meta-hash">
         SHA-256 <code>{{ stable.artifact.sha256 }}</code>
-      </span>
-    </p>
-    <p v-if="beta" class="hero-meta">
-      <span>
-        测试版 <span aria-hidden="true"> · </span> versionCode {{ beta.manifest.versionCode }}
-        <span aria-hidden="true"> · </span> 可能不稳定
-      </span>
-      <span v-if="formatUpdateSize(beta.artifact.size)">大小 {{ formatUpdateSize(beta.artifact.size) }}</span>
-      <span v-if="beta.artifact.sha256" class="meta-hash">
-        SHA-256 <code>{{ beta.artifact.sha256 }}</code>
       </span>
     </p>
   </div>

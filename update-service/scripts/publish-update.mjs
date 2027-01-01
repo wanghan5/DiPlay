@@ -49,7 +49,7 @@ Optional:
   --arch <name>           Default: universal
   --notes-url <url>       Release notes URL
   --enable-delivery       Publish with automatic delivery enabled (mode "all");
-                          omit to keep delivery off until an admin enables it
+                          omit to keep delivery off until a release is promoted
   --namespace-id <id>     Default: KV_NAMESPACE_ID
   --account-id <id>       Default: CLOUDFLARE_ACCOUNT_ID
   --verify-url <url>      Public API URL checked after publishing

@@ -44,13 +44,8 @@ internal object UpdateAvailability {
         preferences(context).edit().putBoolean(OFFER_DIALOG, enabled).apply()
     }
 
-    fun available(context: Context, installedVersionCode: Long, channel: UpdateChannel = UpdateChannelStore.load(context)): UpdateRelease? {
+    fun available(context: Context, installedVersionCode: Long): UpdateRelease? {
         val values = preferences(context)
-        val storedChannel = UpdateChannel.fromApiName(values.getString(CHANNEL, null))
-        if (storedChannel != channel) {
-            clear(context)
-            return null
-        }
         val release = UpdateRelease(
             tagName = values.getString(TAG, null) ?: return null,
             versionCode = values.getLong(VERSION_CODE, -1L),
@@ -66,7 +61,7 @@ internal object UpdateAvailability {
         return null
     }
 
-    fun save(context: Context, release: UpdateRelease, channel: UpdateChannel = UpdateChannelStore.load(context)) {
+    fun save(context: Context, release: UpdateRelease) {
         preferences(context).edit()
             .putString(TAG, release.tagName)
             .putLong(VERSION_CODE, release.versionCode)
@@ -74,7 +69,6 @@ internal object UpdateAvailability {
             .putString(APK_URL, release.apkUrl)
             .putString(CHECKSUMS_URL, release.checksumsUrl)
             .putString(RELEASE_NOTES, release.releaseNotes)
-            .putString(CHANNEL, channel.apiName)
             .apply()
     }
 
@@ -95,12 +89,6 @@ internal object UpdateAvailability {
             .remove(RELEASE_NOTES)
             .remove(CHANNEL)
             .apply()
-    }
-
-    /** A channel switch must not inherit the previous channel's 24-hour check cadence. */
-    fun resetForChannelChange(context: Context) {
-        clear(context)
-        preferences(context).edit().remove(PROMPTED_CODE).remove(LAST_ATTEMPT_MILLIS).apply()
     }
 
     fun shouldCheck(context: Context, nowMillis: Long): Boolean {
@@ -126,7 +114,7 @@ internal object UpdateAvailability {
         fun age(key: String) = values.getLong(key, 0L).takeIf { it > 0L }
             ?.let { "${(nowMillis - it).coerceAtLeast(0L) / 60_000} min ago" } ?: "never"
         return "Update check: background=${if (backgroundChecksEnabled(context)) "on" else "off"}; " +
-            "channel=${UpdateChannelStore.load(context).apiName}; " +
+            "channel=stable; " +
             "lastSuccess=${age(LAST_ATTEMPT_MILLIS)}; cachedRelease=${values.getString(TAG, null) ?: "none"}; " +
             "offerDialog=${if (offerDialogEnabled(context)) "on" else "off"}; " +
             "promptedFor=${values.getLong(PROMPTED_CODE, 0L).takeIf { it > 0L } ?: "none"}; " +
@@ -136,6 +124,5 @@ internal object UpdateAvailability {
 
     internal fun clearAllForTest(context: Context) {
         preferences(context).edit().clear().commit()
-        UpdateChannelStore.clearForTest(context)
     }
 }

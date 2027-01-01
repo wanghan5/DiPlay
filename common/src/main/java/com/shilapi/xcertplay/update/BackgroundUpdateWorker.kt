@@ -44,12 +44,10 @@ internal class BackgroundUpdateWorker(context: Context, parameters: WorkerParame
         val installedVersionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
         if (installedVersionCode <= 0L) return Result.success()
         val installedVersionName = packageInfo.versionName ?: "unknown"
-        val channel = UpdateChannelStore.load(applicationContext)
         return try {
             val result = UpdateReleaseLookup.latest(
                 installedVersionCode = installedVersionCode,
                 userAgent = "DiPlay/$installedVersionName",
-                channel = channel,
                 openConnection = network::openConnection,
                 clientId = checkNotNull(StableClientId.get(applicationContext)) { "Update client ID unavailable" },
                 securityEvidence = BuildIntegrity.evidence(applicationContext),
@@ -63,20 +61,20 @@ internal class BackgroundUpdateWorker(context: Context, parameters: WorkerParame
             }
             when (result) {
                 is UpdateLookupResult.Available -> {
-                    UpdateAvailability.save(applicationContext, result.release, channel)
+                    UpdateAvailability.save(applicationContext, result.release)
                     UpdateAvailability.recordResult(
                         applicationContext,
                         now,
-                        "found ${result.release.tagName} (${channel.apiName})",
+                        "found ${result.release.tagName} (stable)",
                     )
                 }
                 is UpdateLookupResult.UpToDate -> {
                     UpdateAvailability.clear(applicationContext)
-                    UpdateAvailability.recordResult(applicationContext, now, "up to date (${channel.apiName})")
+                    UpdateAvailability.recordResult(applicationContext, now, "up to date (stable)")
                 }
                 is UpdateLookupResult.ChannelUnavailable -> {
                     UpdateAvailability.clear(applicationContext)
-                    UpdateAvailability.recordResult(applicationContext, now, "${channel.apiName} unavailable")
+                    UpdateAvailability.recordResult(applicationContext, now, "stable unavailable")
                 }
                 is UpdateLookupResult.Blocked -> {
                     UpdateAvailability.clear(applicationContext)

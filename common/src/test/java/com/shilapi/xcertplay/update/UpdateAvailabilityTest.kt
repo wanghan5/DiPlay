@@ -21,29 +21,23 @@ class UpdateAvailabilityTest {
 
     @Test fun persistsAReleaseThatIsNewerThanTheInstalledBuild() {
         val release = release("v0.3.0", 100L)
-        UpdateAvailability.save(context, release, UpdateChannel.STABLE)
+        UpdateAvailability.save(context, release)
 
-        assertEquals(release, UpdateAvailability.available(context, 99L, UpdateChannel.STABLE))
+        assertEquals(release, UpdateAvailability.available(context, 99L))
     }
 
     @Test fun persistsReleaseNotes() {
         val release = release("v0.3.0", 100L).copy(releaseNotes = "Fixed A\nAdded B")
-        UpdateAvailability.save(context, release, UpdateChannel.STABLE)
+        UpdateAvailability.save(context, release)
 
-        assertEquals(release, UpdateAvailability.available(context, 99L, UpdateChannel.STABLE))
+        assertEquals(release, UpdateAvailability.available(context, 99L))
     }
 
     @Test fun removesAReleaseAfterTheAppCatchesUp() {
-        UpdateAvailability.save(context, release("v0.3.0", 100L), UpdateChannel.STABLE)
+        UpdateAvailability.save(context, release("v0.3.0", 100L))
 
-        assertNull(UpdateAvailability.available(context, 100L, UpdateChannel.STABLE))
-        assertNull(UpdateAvailability.available(context, 101L, UpdateChannel.STABLE))
-    }
-
-    @Test fun ignoresAndClearsAReleaseFromAnotherChannel() {
-        UpdateAvailability.save(context, release("v0.3.0-beta", 100L), UpdateChannel.BETA)
-
-        assertNull(UpdateAvailability.available(context, 99L, UpdateChannel.STABLE))
+        assertNull(UpdateAvailability.available(context, 100L))
+        assertNull(UpdateAvailability.available(context, 101L))
     }
 
     @Test fun backgroundChecksDefaultOnAndPersistTheChoice() {
@@ -53,13 +47,12 @@ class UpdateAvailabilityTest {
     }
 
     @Test fun reportShowsStateWithRelativeAges() {
-        UpdateChannelStore.save(context, UpdateChannel.STABLE)
         assertEquals(
             "Update check: background=on; channel=stable; lastSuccess=never; cachedRelease=none; " +
                 "offerDialog=off; promptedFor=none; lastResult=none (never); lastInstall=none (never)",
             UpdateAvailability.report(context, 10_000_000L),
         )
-        UpdateAvailability.save(context, release("v0.3.0", 100L), UpdateChannel.STABLE)
+        UpdateAvailability.save(context, release("v0.3.0", 100L))
         UpdateAvailability.recordAttempt(context, 10_000_000L - 5 * 60_000)
         UpdateAvailability.recordResult(context, 10_000_000L - 60_000, "no validated network (attempt 2)")
         UpdateAvailability.recordInstall(context, 10_000_000L - 2 * 60_000, "chooser uri=public installers=2")
@@ -80,16 +73,6 @@ class UpdateAvailabilityTest {
         assertFalse(UpdateAvailability.shouldCheck(context, now + UpdateAvailability.CHECK_INTERVAL_MILLIS - 1))
         assertTrue(UpdateAvailability.shouldCheck(context, now + UpdateAvailability.CHECK_INTERVAL_MILLIS))
         assertTrue(UpdateAvailability.shouldCheck(context, now - 1))
-    }
-
-    @Test fun channelChangeResetsTheBackgroundCheckCadence() {
-        val now = 10L * UpdateAvailability.CHECK_INTERVAL_MILLIS
-        UpdateAvailability.recordAttempt(context, now)
-        assertFalse(UpdateAvailability.shouldCheck(context, now + 1))
-
-        UpdateAvailability.resetForChannelChange(context)
-
-        assertTrue(UpdateAvailability.shouldCheck(context, now + 1))
     }
 
     private fun release(tag: String, versionCode: Long) = UpdateRelease(

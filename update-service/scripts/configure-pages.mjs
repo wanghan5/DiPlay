@@ -30,7 +30,6 @@ const config = {
     UPDATE_API_BASE: updateApiBase,
     ASSET_BASE_URL: assetBaseUrl,
     ASSET_MIRROR_MODE: 'cnb-first',
-    ADMIN_USERNAME: 'admin',
   },
   kv_namespaces: [
     { binding: 'META', id: namespaceId },

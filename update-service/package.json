@@ -15,8 +15,7 @@
     "typecheck": "tsc --noEmit",
     "configure:pages": "node scripts/configure-pages.mjs",
     "deploy": "npm run configure:pages && npm run build && wrangler pages deploy dist --branch main",
-    "publish:release": "node scripts/publish-update.mjs",
-    "hash-admin-password": "node scripts/hash-admin-password.mjs"
+    "publish:release": "node scripts/publish-update.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",

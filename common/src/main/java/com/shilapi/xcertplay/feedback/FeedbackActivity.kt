@@ -33,7 +33,6 @@ import com.shilapi.xcertplay.appDialogBuilder
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.resolveAppNightNow
 import com.shilapi.xcertplay.update.StableClientId
-import com.shilapi.xcertplay.update.UpdateChannelStore
 import java.io.File
 import java.util.UUID
 
@@ -458,7 +457,7 @@ class FeedbackActivity : ComponentActivity(), AppAppearanceOwner {
             failureStage = failureStage?.take(200),
             appVersionName = (packageInfo?.versionName ?: "unknown").take(64),
             appVersionCode = packageInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0,
-            updateChannel = UpdateChannelStore.load(this).apiName.take(32),
+            updateChannel = "stable",
             deviceManufacturer = (android.os.Build.MANUFACTURER ?: "unknown").take(128),
             deviceModel = (android.os.Build.MODEL ?: "unknown").take(128),
             deviceBoard = (android.os.Build.BOARD ?: "unknown").take(128),

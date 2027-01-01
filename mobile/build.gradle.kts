@@ -12,35 +12,25 @@ plugins {
 // Source validation builds never bundle the private runtime identity, even on developer machines.
 // Only an explicit standalone build may bundle the runtime identity.
 val sourceOnlyBuild = providers.gradleProperty("diplaySourceOnly").map { it.toBooleanStrict() }.getOrElse(true)
-val requestedUpdateChannel = providers.gradleProperty("diplayUpdateChannel").orNull
-    ?: providers.environmentVariable("DIPLAY_UPDATE_CHANNEL").orNull
-
-/** Upstream release > Camry revision > channel > prerelease sequence. */
-data class CamryVersion(val name: String, val channel: String, val code: Int) {
+/** Upstream release > Camry revision. */
+data class CamryVersion(val name: String, val code: Int) {
     companion object {
         private const val RADIX = 100L
         private const val MAX_ANDROID_CODE = 2_100_000_000L
         private val pattern = Regex(
-            """(0|[1-9]\d*)\.(0|[1-9]\d?)\.(0|[1-9]\d?)-camry-v([1-9]\d?)(?:-(alpha|beta)\.([1-9]\d?))?""",
+            """(0|[1-9]\d*)\.(0|[1-9]\d?)\.(0|[1-9]\d?)-camry-v([1-9]\d?)""",
         )
 
         fun parse(name: String): CamryVersion {
             val match = requireNotNull(pattern.matchEntire(name)) {
-                "Expected x.y.z-camry-vN with optional -alpha.K or -beta.K (N and K from 1 to 99), got $name"
+                "Expected x.y.z-camry-vN (N from 1 to 99), got $name"
             }
-            val (major, minor, patch, revision, stage, sequence) = match.destructured
+            val (major, minor, patch, revision) = match.destructured
             val upstream = (major.toInt() * RADIX + minor.toInt()) * RADIX + patch.toInt()
             val build = upstream * RADIX + revision.toInt()
-            val channel = stage.ifEmpty { "stable" }
-            val rank = when (channel) {
-                "alpha" -> 0
-                "beta" -> 5
-                "stable" -> 9
-                else -> error("Unknown release channel: $channel")
-            }
-            val code = (build * 10 + rank) * RADIX + sequence.ifEmpty { "0" }.toInt()
+            val code = (build * 10 + 9) * RADIX
             require(code in 1..MAX_ANDROID_CODE) { "Android versionCode out of range for $name" }
-            return CamryVersion(name, channel, code.toInt())
+            return CamryVersion(name, code.toInt())
         }
     }
 }
@@ -49,13 +39,6 @@ val releaseVersion = CamryVersion.parse(
     providers.gradleProperty("diplayVersionName").orElse(providers.environmentVariable("DIPLAY_VERSION_NAME"))
         .orNull?.trim()?.takeIf { it.isNotEmpty() } ?: providers.gradleProperty("diplayBaseVersion").get(),
 )
-require(requestedUpdateChannel == null || requestedUpdateChannel == releaseVersion.channel) {
-    "diplayUpdateChannel=$requestedUpdateChannel does not match ${releaseVersion.name}"
-}
-
-fun updateChannelFor(buildType: String): String =
-    requestedUpdateChannel ?: if (buildType == "debug") "beta" else releaseVersion.channel
-
 // Keep runtime authentication files outside Git.
 // DIPLAY_AUTH_ASSETS_DIR can explicitly select a different runtime identity directory.
 val localAuthenticationAssets = providers.environmentVariable("DIPLAY_AUTH_ASSETS_DIR")
@@ -100,12 +83,8 @@ android {
         }
     }
     buildTypes {
-        debug {
-            manifestPlaceholders["updateChannel"] = updateChannelFor("debug")
-        }
         release {
             signingConfig = signingConfigs.getByName("release")
-            manifestPlaceholders["updateChannel"] = updateChannelFor("release")
             optimization {
                 enable = false
             }

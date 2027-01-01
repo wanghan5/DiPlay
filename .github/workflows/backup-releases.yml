@@ -38,7 +38,7 @@ jobs:
           args=()
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           node update-service/scripts/backup-github.mjs \
-            --app diplay --platform android --channels stable,beta,alpha \
+            --app diplay --platform android --channels stable \
             --repository "$GITHUB_REPOSITORY" "${args[@]}"
           node update-service/scripts/backup-github.mjs \
             --app installer --platform android --channels stable --tag-prefix installer-v \

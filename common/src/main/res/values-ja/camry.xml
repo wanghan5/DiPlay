@@ -78,27 +78,13 @@
   <string name="airplay_session_timeout">CarPlay セッションの確立がタイムアウトしました</string>
   <string name="airplay_first_frame_timeout">CarPlay 画面が時間内に開始されませんでした</string>
   <string name="settings_update_flavor_note">この更新は DiPlay カムリAナビ適合版向けです。DiPlay オリジナル版の更新ではありません。</string>
-  <string name="settings_update_channel">更新チャンネル</string>
-  <string name="update_channel_stable">安定版</string>
-  <string name="update_channel_beta">ベータ版</string>
-  <string name="update_channel_alpha">Alpha</string>
-  <string name="settings_update_beta_warning">ベータ版は不安定な場合があります。いつでも安定版に戻せますが、インストール済みのベータ版はダウングレードされません。</string>
-  <string name="settings_update_alpha_warning">Alpha updates are early test builds and may be unstable. You can switch back to Stable or Beta at any time; an installed alpha build is not downgraded.</string>
-  <string name="settings_update_channel_busy">現在のダウンロードが完了してからチャンネルを切り替えてください。</string>
   <string name="update_channel_unavailable">このチャンネルで利用できるリリースはありません。</string>
-  <string name="update_channel_switch_title">更新チャンネルを切り替え</string>
-  <string name="update_channel_switch_discard">チャンネルを切り替えると、ダウンロード済みの更新は破棄されます。続行しますか？</string>
-  <string name="update_channel_switch_confirm">切り替え</string>
-  <string name="update_available_home_beta">ベータ版の更新があります · %1$s</string>
-  <string name="update_available_home_alpha">Alpha update available · %1$s</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">了解しました</string>
 
 
 
   <string name="update_available_connection">新しいバージョン %1$s が利用できます</string>
-  <string name="update_available_connection_beta">新しいベータ版 %1$s が利用できます</string>
-  <string name="update_available_connection_alpha">New alpha version %1$s is available</string>
   <string name="update_available_connection_action">タップして「アプリ情報」から更新</string>
   <string name="settings_show_free_safety_notice">無料利用と安全に関する通知を表示</string>
   <string name="settings_show_free_safety_notice_description">DiPlay のホーム画面と接続待機画面に、無料利用および安全上の注意を表示します。オフにしても、初回起動時の説明とオープンソースライセンス情報は表示されます。</string>

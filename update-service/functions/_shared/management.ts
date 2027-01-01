@@ -1,7 +1,7 @@
 export interface ReleaseManagement {
   /** True only for the channel's current release; publishing or demoting a release sets it. */
   enabled: boolean;
-  /** Set once an admin first enables delivery; stays true so history keeps every published version. */
+  /** Set when a release is first made current; stays true so history keeps every published version. */
   published?: boolean;
   /** `percentage` is legacy data only. `none` withdraws a release: it stays on record
    *  but is never delivered, offered as a fallback, or listed publicly. */
@@ -11,7 +11,7 @@ export interface ReleaseManagement {
   notes: string;
 }
 
-/** What an admin edits on a release. Whether clients see it is decided by it being the current release. */
+/** Delivery settings stored on a release. Whether clients see it is decided by it being the current release. */
 export interface ReleaseScope {
   mode: "all" | "whitelist" | "none";
   ids?: string[];
@@ -67,16 +67,13 @@ export interface Env {
   ASSET_BASE_URL: string;
   /** `origin-only` disables artifact mirrors; anything else serves them first. */
   ASSET_MIRROR_MODE?: string;
-  ADMIN_USERNAME: string;
-  ADMIN_PASSWORD_HASH: string;
-  ADMIN_SESSION_SECRET: string;
   RATE_KV?: KVNamespace;
 }
 
 interface JsonOptions {
   cors?: boolean;
-  // Public endpoints pass a TTL so the edge may cache the response; everything
-  // else stays no-store (per-client manifests and admin data must not be shared).
+  // Public endpoints pass a TTL so the edge may cache the response; per-client
+  // manifests and other private responses stay no-store.
   cacheTtl?: number;
 }
 

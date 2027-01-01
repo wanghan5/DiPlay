@@ -19,8 +19,9 @@ internal object UpdateClient {
     internal const val MAXIMUM_TEXT_BYTES = 4 * 1024 * 1024
     private const val BUFFER_BYTES = 64 * 1024
 
-    internal fun securityCheckUrl(channel: UpdateChannel): String =
-        "${apiBaseUrl()}/api/v2/apps/diplay/android/${channel.apiName}/check"
+    /** One public update endpoint; the app has no selectable channels. */
+    internal fun securityCheckUrl(): String =
+        "${apiBaseUrl()}/api/v2/apps/diplay/android/stable/check"
 
     private fun apiBaseUrl(): String {
         val base = BuildConfig.UPDATE_API_BASE_URL.trimEnd('/')

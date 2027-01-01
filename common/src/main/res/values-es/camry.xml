@@ -144,27 +144,13 @@
   <string name="retry_carplay_connection">Retry connection</string>
   <string name="auto_grant_incomplete">Setup did not verify every requested permission. Check each status below; enable network ADB and retry, or use the manual setup. Existing permissions are kept.</string>
   <string name="settings_update_flavor_note">Esta actualización es para la adaptación de DiPlay para Camry A Navigation, no es una actualización de la versión original de DiPlay.</string>
-  <string name="settings_update_channel">Canal de actualización</string>
-  <string name="update_channel_stable">Estable</string>
-  <string name="update_channel_beta">Beta</string>
-  <string name="update_channel_alpha">Alpha</string>
-  <string name="settings_update_beta_warning">Las versiones beta pueden ser inestables. Puedes volver a la versión estable cuando quieras; una beta instalada no se degrada.</string>
-  <string name="settings_update_alpha_warning">Alpha updates are early test builds and may be unstable. You can switch back to Stable or Beta at any time; an installed alpha build is not downgraded.</string>
-  <string name="settings_update_channel_busy">Espera a que termine la descarga actual antes de cambiar de canal.</string>
   <string name="update_channel_unavailable">No hay ninguna versión disponible para este canal.</string>
-  <string name="update_channel_switch_title">Cambiar canal de actualización</string>
-  <string name="update_channel_switch_discard">Cambiar de canal descartará la actualización descargada. ¿Continuar?</string>
-  <string name="update_channel_switch_confirm">Cambiar</string>
-  <string name="update_available_home_beta">Actualización beta disponible · %1$s</string>
-  <string name="update_available_home_alpha">Alpha update available · %1$s</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">Entendido</string>
 
 
 
   <string name="update_available_connection">Nueva versión %1$s disponible</string>
-  <string name="update_available_connection_beta">Nueva versión beta %1$s disponible</string>
-  <string name="update_available_connection_alpha">New alpha version %1$s is available</string>
   <string name="update_available_connection_action">Toca para actualizar en Acerca de</string>
   <string name="settings_show_free_safety_notice">Mostrar aviso de uso gratuito y seguridad</string>
   <string name="settings_show_free_safety_notice_description">Muestra el aviso de uso gratuito y riesgos de seguridad en la pantalla de inicio y la de espera de conexión de DiPlay. Desactivarlo solo oculta este aviso; el mensaje inicial y la información de licencias de código abierto seguirán visibles.</string>

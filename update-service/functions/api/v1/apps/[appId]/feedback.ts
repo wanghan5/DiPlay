@@ -124,7 +124,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, params }
     await putJson(env.META, keys.pointerKey, pointer);
   } catch {
     // Write the bundle before the index; if the index or pointer fails, remove
-    // the zip so the admin list never shows a dangling record.
+    // the zip so no listing shows a dangling record.
     await env.META.delete(keys.objectKey).catch(() => undefined);
     return rejected("storage_failed", 500);
   }

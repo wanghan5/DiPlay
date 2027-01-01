@@ -27,10 +27,10 @@ if (values.help) {
   console.log(`
 Usage: node scripts/apply-edge-security.mjs [--apply] [--with-cache-rules] [--full-rate-rules] [--zone <zone_id>]
 
-Rate limiting defaults to ONE rule (admin API), which fits the Free plan's single
+Rate limiting defaults to ONE rule (feedback upload), which fits the Free plan's single
 rate limiting rule. Pass --full-rate-rules on plans that allow more rules; that set
-also adds the anonymous feedback upload rule (POST .../feedback, 5 req / 60s). On
-the Free plan the in-Function KV limiter (5/hour, 20/day per IP) protects feedback.
+also adds public API and heavy-endpoint rules. The in-Function KV limiter
+(5/hour, 20/day per IP) protects feedback as well.
 
 Environment:
   CF_ZONE_ID            Cloudflare zone id (or pass --zone)
@@ -45,30 +45,6 @@ const zone = values.zone?.trim() || process.env.CF_ZONE_ID?.trim();
 const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
 
 const fullRateRules = [
-  {
-    action: "block",
-    description: `${TAG} admin login`,
-    enabled: true,
-    expression: 'http.request.uri.path eq "/api/v1/admin/login"',
-    ratelimit: {
-      characteristics: ["ip.src", "cf.colo.id"],
-      period: 10,
-      requests_per_period: 5,
-      mitigation_timeout: 600,
-    },
-  },
-  {
-    action: "block",
-    description: `${TAG} admin api`,
-    enabled: true,
-    expression: 'starts_with(http.request.uri.path, "/api/v1/admin/")',
-    ratelimit: {
-      characteristics: ["ip.src", "cf.colo.id"],
-      period: 60,
-      requests_per_period: 20,
-      mitigation_timeout: 600,
-    },
-  },
   {
     action: "managed_challenge",
     description: `${TAG} public api`,
@@ -97,8 +73,7 @@ const fullRateRules = [
   {
     // Anonymous feedback upload. Keep the edge budget looser than the in-Function
     // KV limit (5/hour, 20/day) so the application stays the source of truth;
-    // this rule only blunts bursts. On the Free plan the single allowed rule is
-    // spent on the admin surface, so feedback falls back to the KV limiter.
+    // this rule only blunts bursts.
     action: "block",
     description: `${TAG} feedback upload`,
     enabled: true,
@@ -113,22 +88,11 @@ const fullRateRules = [
   },
 ];
 
-// Free plans allow a single rate limiting rule; protect the admin surface with
-// it and keep public-API abuse behind Bot Fight Mode plus response caching.
-const liteRateRules = [
-  {
-    action: "block",
-    description: `${TAG} admin api`,
-    enabled: true,
-    expression: 'starts_with(http.request.uri.path, "/api/v1/admin/")',
-    ratelimit: {
-      characteristics: ["ip.src", "cf.colo.id"],
-      period: 10,
-      requests_per_period: 20,
-      mitigation_timeout: 10,
-    },
-  },
-];
+// Free plans allow a single rate limiting rule; spend it on feedback upload and
+// keep public-API abuse behind Bot Fight Mode plus response caching.
+const liteRateRules = fullRateRules.filter((rule) =>
+  rule.description === `${TAG} feedback upload`,
+);
 
 const rateRules = values["full-rate-rules"] ? fullRateRules : liteRateRules;
 

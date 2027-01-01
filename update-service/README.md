@@ -7,7 +7,6 @@ Generic app update manifest service for Cloudflare Pages Functions + Workers KV,
 ```
 functions/api/v1/apps/[appId]/[platform]/[channel]/latest.ts   read-only manifest API
 functions/api/v1/apps/[appId]/feedback.ts                      unauthenticated feedback upload
-functions/api/v1/admin/feedback/                               feedback list/detail/download/delete
 functions/apps/[[path]].ts                                     KV-backed APK/checksum download route
 site/                                                          Astro download site
 public/404.html                                                static 404 override
@@ -36,24 +35,19 @@ GET /api/v1/apps/{appId}/{platform}/{channel}/public-latest
 GET /api/v1/apps/{appId}/{platform}/{channel}/releases
 GET /api/v1/install-kits/{kitId}/{channel}/latest
 POST /api/v1/apps/{appId}/feedback                                 (unauthenticated)
-DELETE /api/v1/admin/releases?channel={channel}&releaseKey={versionName}  (admin)
-GET    /api/v1/admin/feedback?app={appId}&limit=50&cursor=...      (admin)
-GET    /api/v1/admin/feedback/{id}                                 (admin)
-GET    /api/v1/admin/feedback/{id}/bundle                          (admin)
-DELETE /api/v1/admin/feedback/{id}                                 (admin)
 ```
 
-The `install-kits` endpoint serves the payload for the DiPlay 装车助手 (installer) app. Its static parts — the device profile and the uninstall notice — are authored in `functions/_shared/install-kits.ts`. It is a single-app kit: DiPlay is the only app listed, and the 爱趣听 and 微信 replacement packages are no longer part of an install. The DiPlay entry is resolved at request time from the app update interface: the Function reads `apps/diplay/android/stable/latest.json` and `apps/diplay/android/beta/latest.json`, skips disabled channels, and uses whichever carries the higher `versionCode` (preferring stable on a tie), so the installer always gets the newest DiPlay build without republishing the kit. If no DiPlay release is available it returns `503 {"error":"diplay_release_unavailable"}`; an unknown `kitId` returns `404`. Public kit responses are cached for 60 seconds.
+The `install-kits` endpoint serves the payload for the DiPlay 装车助手 (installer) app. Its static parts — the device profile and the uninstall notice — are authored in `functions/_shared/install-kits.ts`. It is a single-app kit: DiPlay is the only app listed, and the 爱趣听 and 微信 replacement packages are no longer part of an install. The DiPlay entry is resolved at request time from the published stable release, so the installer always gets the current DiPlay build without republishing the kit. If no DiPlay release is available it returns `503 {"error":"diplay_release_unavailable"}`; an unknown `kitId` returns `404`. Public kit responses are cached for 60 seconds.
 
 `DELETE` removes a release snapshot together with its APK and `SHA256SUMS.txt`. Deleting the current release repoints the channel at the newest remaining published release and marks it as delivered (enabled + published), so clients switch to it immediately instead of falling past it to an older release; when nothing is left, the pointer is removed and clients see no update.
 
-A stable `latest` request without `id` is treated as the historical DiPlay versionCode 1000 client. Because that client cannot choose a channel, the endpoint reads both the stable and beta manifests and returns the release with the higher `versionCode`, preferring stable on a tie. Only a full release counts here: a release held to a whitelist (or a legacy percentage below 100%) is never offered to a client that sends no `id`. A disabled release is skipped; if neither channel can serve, the endpoint still returns 200 with `{"schemaVersion":1,"appId":…,"platform":…,"channel":"stable","updateAvailable":false}` so the legacy client shows its up-to-date message instead of a failed check. New clients must always send `id`. DiPlay generates a random 10-character installation ID and persists it in Android no-backup storage, independently of `ANDROID_ID` (which some head-unit ROMs duplicate). It stays stable across restarts and in-place upgrades, changes after uninstall/data clearing, and is excluded from settings exports and system backups. Existing clients switch once from the legacy Android-ID-derived or fallback ID; ID-based delivery whitelists must use the new value shown in About. If the ID cannot be persisted, the app fails the update check instead of sending an anonymous request.
+A stable `latest` request without `id` is treated as the historical DiPlay versionCode 1000 client. Only a full release counts here: a release held to a whitelist (or a legacy percentage below 100%) is never offered to a client that sends no `id`. A disabled release is skipped; if no release can serve, the endpoint still returns 200 with `{"schemaVersion":1,"appId":…,"platform":…,"channel":"stable","updateAvailable":false}` so the legacy client shows its up-to-date message instead of a failed check. New clients must always send `id`. DiPlay generates a random 10-character installation ID and persists it in Android no-backup storage, independently of `ANDROID_ID` (which some head-unit ROMs duplicate). It stays stable across restarts and in-place upgrades, changes after uninstall/data clearing, and is excluded from settings exports and system backups. Existing clients switch once from the legacy Android-ID-derived or fallback ID; ID-based delivery whitelists must use the new value shown in About. If the ID cannot be persisted, the app fails the update check instead of sending an anonymous request.
 
 A client that is not served the current release — because it misses the whitelist, falls outside a legacy percentage pool, or because that release is no longer the current version — is not left with nothing: the endpoint serves that channel's newest full release (`mode: all`, or a legacy `percentage: 100`) from `latest-all.json`, which never points at the release being delivered now. Only a channel with no such release returns 404 `update_unavailable`. Releases that were never delivered (candidates with no `published` flag) and releases marked 不下发 are excluded from that pool, while a release demoted by publishing a newer one stays eligible. Clients compare `versionCode` themselves, so an already-updated device reads the fallback as "up to date" rather than downgrading.
 
-Public `latest`, `public-latest`, `releases` (with `?limit=`, default 100, max 500) and `install-kits` responses carry `Cache-Control: public, max-age=60, s-maxage=60` plus a weak `ETag`; per-client manifests and admin data stay `no-store`. `releases` serves the derived `releases-index.json`, and `latest` serves `latest-any.json` (which mirrors each channel's `latest-all.json` full-release pointer), so a normal request costs one bucket read; a client outside a gray pool adds one read of `latest-all.json`. All three are rebuilt by the publisher and by admin mutations. See `SECURITY.md` for edge rate limiting, caching and the secrets runbook.
+Public `latest`, `public-latest`, `releases` (with `?limit=`, default 100, max 500) and `install-kits` responses carry `Cache-Control: public, max-age=60, s-maxage=60` plus a weak `ETag`; per-client manifests stay `no-store`. `releases` serves the derived `releases-index.json`, and `latest` serves `latest-any.json` (which mirrors each channel's `latest-all.json` full-release pointer), so a normal request costs one bucket read; a client outside a gray pool adds one read of `latest-all.json`. All three are rebuilt by the publisher and by `promote-release.mjs`. See `SECURITY.md` for edge rate limiting, caching and deployment setup.
 
-The app update endpoint applies the current release's scope (all, whitelist or withdrawn; legacy percentage data is still honoured) and accepts the stable client identifier as `?id=...`. A request that names no usable channel is served the beta channel. A release held to a whitelist or a partial percentage reaches clients only through this endpoint: `public-latest`, `install-kits` and the public `releases` history all point at the newest full release instead, so a grey build never appears on the download page or in the installer. `releases` returns the permanent public history for that channel. The admin endpoints under `/api/v1/admin/` require a signed admin session.
+The app update endpoint applies the current release's scope (all, whitelist or withdrawn; legacy percentage data is still honoured) and accepts the stable client identifier as `?id=...`. This repository publishes only the stable channel, and the Android client always requests it. `public-latest`, `install-kits` and the public `releases` history all point at the newest full release, so a grey build never appears on the download page or in the installer. `releases` returns the permanent public history for that channel.
 
 The Function reads this private metadata object:
 
@@ -110,7 +104,7 @@ The server validates the request before writing anything:
 
 Only `feedback.json`, `report.txt` and `manifest.json` are decompressed; logs are never expanded on the server. A valid upload returns `201 {"ok":true,"id":"…","receivedAt":…}`. Re-posting the same feedback id returns `200` with `duplicate: true` and never overwrites the archived bundle.
 
-Feedback requires no account or contact details. Current DiPlay clients include their stable 10-character installation ID in the bundle, index and admin console so reports from the same installation can be correlated. Older clients omit this field. Phone names and IP addresses are not included in feedback metadata. The client address is only used as a hashed, short-TTL counter key in `RATE_KV`. Feedback data is private and served only to a signed-in admin session. The contract lives in `schema/feedback-v1.schema.json`.
+Feedback requires no account or contact details. Current DiPlay clients include their stable 10-character installation ID in the bundle and index so reports from the same installation can be correlated. Older clients omit this field. Phone names and IP addresses are not included in feedback metadata. The client address is only used as a hashed, short-TTL counter key in `RATE_KV`. Feedback data is private and stays in the KV namespace under the `feedback/` prefix; there is no web management page. The contract lives in `schema/feedback-v1.schema.json`.
 
 ### Storage and retention
 
@@ -124,20 +118,7 @@ feedback/{appId}/by-id/{id}.json                  pointer from id to index/bundl
 
 The index key embeds a descending millisecond timestamp (`9999999999999 - receivedAt`, zero-padded), so an ascending KV listing is newest first. Index objects include the received time, category, full description, app/device/session summary, bundle size and SHA-256, and the preview plus `previewTruncated`.
 
-Retention is 90 days: Workers KV has no lifecycle rules, so remove the `feedback/` prefix with a scheduled script or the admin console if you need that limit. Admin deletes remove the zip, the index and the pointer immediately.
-
-### Admin API
-
-All four endpoints require the admin session cookie used by `/admin/`. Mutating and reading admin responses are `no-store` and send no CORS header.
-
-```
-GET    /api/v1/admin/feedback?app=diplay&limit=50&cursor=...
-GET    /api/v1/admin/feedback/{id}
-GET    /api/v1/admin/feedback/{id}/bundle
-DELETE /api/v1/admin/feedback/{id}
-```
-
-The list returns `{items, cursor, truncated}` newest first; `limit` defaults to 50 and is capped at 100. List items omit `reportPreview` to keep the response small; the detail endpoint returns the full index including the preview. The bundle endpoint streams the KV value as `application/zip` with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`; it never issues a public URL. Delete returns `{ok:true}`, or `404` when the feedback id is unknown.
+Retention is 90 days: Workers KV has no lifecycle rules, so remove the `feedback/` prefix with a scheduled script if you need that limit. Removing a report means deleting its zip, index and pointer keys with the KV tooling.
 
 ## Initial setup
 
@@ -149,15 +130,15 @@ npm run configure:pages
 npm run deploy
 ```
 
-The generated `wrangler.json` contains only public configuration and resource bindings. Configure the encrypted admin credentials in Pages before deploying.
+The generated `wrangler.json` contains only public configuration and resource bindings. No admin credentials are needed.
 
 The download site is served at `/`; the manifest API stays under `/api/v1/...` on the same origin.
 
 Use custom domains such as `upd.example.com` and `dl.example.com`. Do not use `*.pages.dev` for clients in mainland China. The APK download route is `/apps/...` on `ASSET_BASE_URL`.
 
-The site fetches the public stable/beta manifests at build time and bakes the version data into the HTML, so the first paint has no loading state. After hydration it refreshes both channels silently; a failed refresh leaves the baked data in place. A build therefore needs network access to the update API. The public homepage, download panel and history deliberately list only stable and beta: the alpha channel is managed in `/admin/` and reaches clients through the in-app update check.
+The site fetches the public stable manifest at build time and bakes the version data into the HTML, so the first paint has no loading state. After hydration it refreshes it silently; a failed refresh leaves the baked data in place. A build therefore needs network access to the update API. The public homepage, download panel and history list only stable releases.
 
-Publishing a release uploads the APK, checksums and release snapshot, with an optional Pages deployment. CI never updates `latest.json`: the delivered version changes only when an admin selects it in `/admin/`. Function or site code changes also require a deployment; `npm run deploy` is the manual path.
+Publishing a release uploads the APK, checksums and release snapshot, then the release workflow promotes it to the stable current version. Function or site code changes also require a deployment; `npm run deploy` is the manual path.
 
 ## Publish a release
 
@@ -188,10 +169,7 @@ Run the **Back up release history to GitHub Releases** workflow to backfill olde
 
 The publisher computes SHA-256 and size, uploads the artifact and `SHA256SUMS.txt`, writes a version snapshot, then updates `latest.json` last. It does not read the previous manifest.
 
-The client's default update channel is embedded in the APK manifest. Build a beta or alpha artifact
-with `-PdiplayUpdateChannel=beta` or `-PdiplayUpdateChannel=alpha` (the release workflow passes the
-selected channel automatically); release builds without that property default to `stable`. A user's
-explicit in-app channel choice still overrides the build default.
+The client has no channel selection: every build requests the stable update endpoint.
 
 Use `--dry-run` to print the plan without writing KV.
 
@@ -228,7 +206,7 @@ Older clients keep reading `url`, so they move to the mirror without an app upda
   KV origin when the CNB upload fails; `true` fails the workflow before the manifest is written.
 - The CNB repository must exist with a `main` branch (Release `target_commitish`).
 - Each attachment upload retries up to 3 times with a 30-minute PUT timeout (`CNB_UPLOAD_ATTEMPTS` / `CNB_UPLOAD_MAX_TIME` override); after the last failure the mirror step fails and, with `CNB_MIRROR_REQUIRED=true`, the whole publish stops.
-- Admin `DELETE` only removes KV keys (including every chunk of a split APK); CNB Release attachments stay until removed manually.
+- KV deletion only removes KV keys (including every chunk of a split APK); CNB Release attachments stay until removed manually.
 
 ### Restore a release snapshot
 
@@ -238,29 +216,25 @@ If a snapshot was overwritten, restore it from an artifact that still exists in 
 set -a; . ./.env.deploy; set +a
 
 node scripts/restore-release-snapshot.mjs \
-  --channel beta \
+  --channel stable \
   --version 0.2.21 \
   --version-name 0.2.21_凯美瑞A导航适配版_0.1.0 \
   --version-code 1000 \
   --dry-run
 ```
 
-Remove `--dry-run` to write. `publishedAt` defaults to the source object's Last-Modified time; release notes can be edited later in `/admin/`.
+Remove `--dry-run` to write. `publishedAt` defaults to the source object's Last-Modified time; release notes can be edited in the release snapshot and promoted again.
 
 ## GitHub Actions
 
 The DiPlay repository uses `.github/workflows/release.yml`:
 
 - A tag push builds and verifies the signed APK, then stores it only as a short-lived GitHub Actions artifact. It does not write to KV or deploy the public site.
-- Only manually running the workflow (`workflow_dispatch`) and choosing `stable`, `beta` or `alpha` uploads the APK and updates the release platform.
+- Only manually running the workflow (`workflow_dispatch`) uploads the APK and updates the release platform, always for the stable channel.
 - The workflow builds `:mobile:assembleRelease`, verifies the APK version matches the tag, rejects a `versionCode` that is not greater than the currently published one, uploads to KV and checks the public endpoint.
 - It then installs `update-service` dependencies, rebuilds the Astro site with the newly published manifests baked in, and deploys the Pages project. A site deploy failure fails the workflow after the KV release is already live.
 
-CI uploads every release as a candidate and never moves the current version. Sign in to `/admin/`, review it, then use “设为当前版本”; that is the only switch that makes clients see it. The console edits two things per release: **发布范围** (全量, 白名单 or 不下发) and **发布说明**. 不下发 keeps a release on record while removing it from every delivery path and every public surface. A release is delivered only while it is the channel's current version, so there is no separate enable toggle — to stop delivering a build, point 当前版本 at another release. Release APKs and APK-derived identity fields are immutable.
-
-### Alpha/Beta daily builds
-
-`.github/workflows/prerelease-daily.yml` runs daily at 03:00 Asia/Shanghai (cron `0 19 * * *` UTC) and from `workflow_dispatch`. It discovers `alpha/x.y.z` and `beta/x.y.z` branches, skips a branch whose HEAD still matches the `sourceCommit` of its newest snapshot, and otherwise builds the next `x.y.z-camry-vN-<channel>.K` with `-PdiplayUpdateChannel=<channel>` and `-PdiplayVersionName=<name>`. After uploading the snapshot it runs `scripts/promote-release.mjs`, which performs the same promotion as “设为当前版本” in `/admin/`, then verifies the channel's public `latest` endpoint. The schedule only runs once the workflow exists on the default branch, and the `release` environment must not require manual approval.
+After uploading and verifying the snapshot, the workflow runs `scripts/promote-release.mjs` to make it the stable current version. There is no management page and no candidate approval step. To roll back, run the same script with an older release key.
 
 ### Deploy only the site
 
@@ -270,22 +244,7 @@ Do not use **Publish DiPlay update** for a site-only deploy: it builds and publi
 
 ### Release management setup
 
-The Pages Function uses the Workers KV namespace for release snapshots, delivery settings, feedback and APK chunks. `ADMIN_USERNAME` is a non-secret variable managed in `scripts/configure-pages.mjs`. Set only the encrypted values below as Cloudflare Pages secrets in the Production environment; never commit them:
-
-- `ADMIN_PASSWORD_HASH` (secret), generated interactively with `npm run hash-admin-password`
-- `ADMIN_SESSION_SECRET` (secret), a random value of at least 32 bytes (for example, `openssl rand -hex 32`)
-
-Set them with `npx wrangler pages secret put ADMIN_PASSWORD_HASH --project-name gtmc-app-updates` (and the same command for `ADMIN_SESSION_SECRET`), or in the Pages project's Settings → Variables and Secrets → Production. Changes require a new deployment. Cloudflare Workers WebCrypto caps PBKDF2 at 100,000 iterations; the hash generator and verifier both use 100,000, and hashes with another iteration count are rejected. Regenerate the hash if it was created with an older script.
-The admin console is at `/admin/`. Sessions are signed, expire after eight hours and use Secure, HttpOnly, SameSite=Strict cookies. Automatic delivery settings are stored alongside each release snapshot; admin edits update only its management metadata and, when editing the current version, the `latest.json` pointer as well. Rollback disables delivery for the version being rolled back from, then points `latest.json` at the selected historical snapshot without changing that snapshot's existing policy.
-
-For local login, run `npm run hash-admin-password` and put its output plus a local session secret in `update-service/.dev.vars`:
-
-```dotenv
-ADMIN_PASSWORD_HASH=<hash printed by the command>
-ADMIN_SESSION_SECRET=<local random value, for example from openssl rand -hex 32>
-```
-
-Wrangler loads `.dev.vars` for `npm run dev`; the file is git-ignored. The local username remains the `ADMIN_USERNAME` value in `scripts/configure-pages.mjs` (`admin` by default). Use `http://localhost:8788/admin/` while the dev server is running.
+The Pages Function uses the Workers KV namespace for release snapshots, delivery settings, feedback and APK chunks. There is no management page or admin API; releases are promoted by the release workflow or `scripts/promote-release.mjs`, and no admin secrets are configured.
 
 The public `/history/` page lists every delivered release that has rolled out to everyone; a grey release joins it once its mode becomes 全量. It reads a public history API and does not depend on automatic delivery being enabled. The homepage reads `public-latest`; the app update endpoint `latest` applies the release delivery policy and accepts the client's `id` query parameter.
 
@@ -323,9 +282,9 @@ The workflow uses the `release` GitHub Environment, so secrets can be scoped the
 
 `versionCode` is the authoritative update value. Every release for an app/channel must have a higher `versionCode` than the currently published manifest; the workflow refuses to publish otherwise.
 
-`version` and `versionName` both use the upstream release and Camry revision, such as `0.2.23-camry-v1` or `0.2.23-camry-v2-beta.1`. The same name identifies the APK, release snapshot and Git tag (prefixed with `v`). Use a new sequence for each release. Gradle computes the increasing Android `versionCode` for each channel as described in [Camry versioning](../docs/CAMRY.md).
+`version` and `versionName` both use the upstream release and Camry revision, such as `0.2.23-camry-v1`. The same name identifies the APK, release snapshot and Git tag (prefixed with `v`). Use a new sequence for each release. Gradle computes the increasing Android `versionCode` as described in [Camry versioning](../docs/CAMRY.md).
 
-Prerelease snapshots also get concise release notes generated from Git: `scripts/ci/prerelease_notes.sh` turns the non-merge commits since the previous snapshot's `sourceCommit` into a short bullet list (it drops `docs`/`ci`/`test`/`build`/`chore`/`style`/`lint` and `scope=ci` commits, strips the conventional prefix and PR numbers, and keeps at most 8 lines / 1200 characters). The same text is written into the snapshot's `management.notes` (served as `releaseNotes`) and the CNB Release body. An admin can still overwrite the notes in `/admin/`.
+Release notes can be edited in the release snapshot and promoted again.
 
 ## Adding another app
 
@@ -350,7 +309,7 @@ node scripts/publish-update.mjs \
   --arch universal
 ```
 
-The client checks `GET /api/v1/apps/installer/android/stable/latest?id=<ANDROID_ID>` on every home screen visit, compares the manifest `versionCode` with its own `longVersionCode`, and offers to download and install the APK. `latest` (not `public-latest`) is used so release rollout stays under admin delivery control. A release must be set as the current version in `/admin/` after uploading, same as DiPlay releases.
+The client checks `GET /api/v1/apps/installer/android/stable/latest?id=<ANDROID_ID>` on every home screen visit, compares the manifest `versionCode` with its own `longVersionCode`, and offers to download and install the APK. `latest` (not `public-latest`) is used so the release rollout setting applies. Promote the release with `scripts/promote-release.mjs` after uploading, same as DiPlay releases.
 
 ## Notes
 

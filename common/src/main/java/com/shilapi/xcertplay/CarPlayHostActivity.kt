@@ -132,8 +132,6 @@ import com.shilapi.xcertplay.transport.BluetoothLinkCheck
 import com.shilapi.xcertplay.transport.BluetoothRadioCheck
 import com.shilapi.xcertplay.transport.IphoneUsbMatcher
 import com.shilapi.xcertplay.update.UpdateAvailability
-import com.shilapi.xcertplay.update.UpdateChannel
-import com.shilapi.xcertplay.update.UpdateChannelStore
 import com.shilapi.xcertplay.update.UpdateRelease
 import java.io.File
 import java.text.SimpleDateFormat
@@ -2413,7 +2411,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     private fun cachedUpdateRelease(): UpdateRelease? = runCatching {
         val installedVersionCode = PackageInfoCompat.getLongVersionCode(packageManager.getPackageInfo(packageName, 0))
-        UpdateAvailability.available(this, installedVersionCode, UpdateChannelStore.load(this))
+        UpdateAvailability.available(this, installedVersionCode)
     }.getOrNull()
 
     private fun buildContentView(): View {
@@ -2476,14 +2474,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }
         val updateNotice = cachedUpdateRelease()?.let { release ->
-            val title = getString(
-                when (UpdateChannelStore.load(this)) {
-                    UpdateChannel.BETA -> R.string.update_available_connection_beta
-                    UpdateChannel.ALPHA -> R.string.update_available_connection_alpha
-                    else -> R.string.update_available_connection
-                },
-                release.tagName,
-            )
+            val title = getString(R.string.update_available_connection, release.tagName)
             WaitingUpdateNotice(this, title, getString(R.string.update_available_connection_action)) {
                 showDiPlayHome("update")
             }

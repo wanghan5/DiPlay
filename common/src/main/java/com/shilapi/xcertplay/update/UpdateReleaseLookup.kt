@@ -37,7 +37,6 @@ internal object UpdateReleaseLookup {
     fun latest(
         installedVersionCode: Long,
         userAgent: String,
-        channel: UpdateChannel,
         openConnection: (URL) -> URLConnection = { it.openConnection() },
         clientId: String? = null,
         securityEvidence: UpdateSecurityEvidence = UpdateSecurityEvidence.OFFICIAL,
@@ -53,7 +52,7 @@ internal object UpdateReleaseLookup {
         }.toString()
         val json = mockResponse?.invoke() ?: try {
             UpdateClient.postJson(
-                UpdateClient.securityCheckUrl(channel),
+                UpdateClient.securityCheckUrl(),
                 body,
                 userAgent,
                 openConnection,

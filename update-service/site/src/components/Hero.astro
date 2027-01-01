@@ -4,10 +4,7 @@ import { fetchUpdateChannel } from '../data/updates.ts';
 import DeviceCard from './DeviceCard.astro';
 import DownloadPanel from './DownloadPanel.vue';
 
-const [initialStable, initialBeta] = await Promise.all([
-  fetchUpdateChannel('stable').catch(() => null),
-  fetchUpdateChannel('beta').catch(() => null),
-]);
+const initialStable = await fetchUpdateChannel('stable').catch(() => null);
 
 ---
 
@@ -20,7 +17,7 @@ const [initialStable, initialBeta] = await Promise.all([
       </span>
       <h1 id="hero-title"><span class="brand-word">DiPlay</span>凯美瑞A 导航适配版</h1>
       <p class="intro">{site.intro}</p>
-      <DownloadPanel client:load initialStable={initialStable} initialBeta={initialBeta} />
+      <DownloadPanel client:load initialStable={initialStable} />
     </div>
     <DeviceCard />
   </div>

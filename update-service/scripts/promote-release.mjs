@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Set one existing release snapshot as the channel's current (delivered) version.
-// Mirrors the admin "设为当前版本" action: demotes the previous snapshot, marks the
-// target enabled+published, moves latest.json and rebuilds the derived objects.
+// Demotes the previous snapshot, marks the target enabled+published, moves
+// latest.json and rebuilds the derived objects.
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";

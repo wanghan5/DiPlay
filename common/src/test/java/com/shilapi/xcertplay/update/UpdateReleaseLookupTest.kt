@@ -31,28 +31,6 @@ class UpdateReleaseLookupTest {
 
     @After fun stopServer() = server.stop(0)
 
-    @Test fun missingChannelIsReportedWithoutFallingBackToStable() {
-        server.createContext("/beta/check") { exchange ->
-            exchange.sendResponseHeaders(404, -1)
-            exchange.close()
-        }
-        server.createContext("/beta/latest") { exchange ->
-            exchange.sendResponseHeaders(404, -1)
-            exchange.close()
-        }
-
-        val result = UpdateReleaseLookup.latest(
-            installedVersionCode = 1L,
-            userAgent = "DiPlay/test",
-            channel = UpdateChannel.BETA,
-            openConnection = { url ->
-                URL("$root/${if (url.path.endsWith("/check")) "beta/check" else "beta/latest"}").openConnection()
-            },
-        )
-
-        assertTrue(result is UpdateLookupResult.ChannelUnavailable)
-    }
-
     @Test fun newerManifestAndUpToDateAreDistinguished() {
         server.createContext("/stable/check") { exchange ->
             val body = response(manifest(versionCode = 100L)).toByteArray()
@@ -62,13 +40,13 @@ class UpdateReleaseLookupTest {
         }
         val opener = { _: URL -> URL("$root/stable/check").openConnection() }
 
-        val available = UpdateReleaseLookup.latest(99L, "DiPlay/test", UpdateChannel.STABLE, opener)
+        val available = UpdateReleaseLookup.latest(99L, "DiPlay/test", opener)
         assertTrue(available is UpdateLookupResult.Available)
         assertEquals(100L, (available as UpdateLookupResult.Available).release.versionCode)
 
         assertEquals(
             UpdateLookupResult.UpToDate(),
-            UpdateReleaseLookup.latest(100L, "DiPlay/test", UpdateChannel.STABLE, opener),
+            UpdateReleaseLookup.latest(100L, "DiPlay/test", opener),
         )
     }
 
@@ -79,7 +57,7 @@ class UpdateReleaseLookupTest {
             exchange.responseBody.use { it.write(body) }
         }
         try {
-            UpdateReleaseLookup.latest(1L, "DiPlay/test", UpdateChannel.STABLE,
+            UpdateReleaseLookup.latest(1L, "DiPlay/test",
                 openConnection = { URL("$root/stable/check").openConnection() })
             throw AssertionError("expected a malformed-manifest failure")
         } catch (_: IOException) {
@@ -100,7 +78,6 @@ class UpdateReleaseLookupTest {
         val result = UpdateReleaseLookup.latest(
             100L,
             "DiPlay/test",
-            UpdateChannel.STABLE,
             openConnection = { url ->
                 URL("$root/${if (url.path.endsWith("/check")) "stable/check" else "stable/latest"}").openConnection()
             },
@@ -132,7 +109,6 @@ class UpdateReleaseLookupTest {
         val blocked = UpdateReleaseLookup.latest(
             100L,
             "DiPlay/test",
-            UpdateChannel.STABLE,
             openConnection = { URL("$root/stable/check").openConnection() },
         )
         assertTrue(blocked is UpdateLookupResult.Blocked)
@@ -155,7 +131,6 @@ class UpdateReleaseLookupTest {
         val result = UpdateReleaseLookup.latest(
             installedVersionCode = 100L,
             userAgent = "DiPlay/test",
-            channel = UpdateChannel.STABLE,
             openConnection = { URL("$root/stable/check").openConnection() },
             clientId = "test-client",
         )
@@ -186,7 +161,6 @@ class UpdateReleaseLookupTest {
         val result = UpdateReleaseLookup.latest(
             100L,
             "DiPlay/test",
-            UpdateChannel.STABLE,
             openConnection = { URL("$root/stable/check").openConnection() },
         )
         assertTrue(result is UpdateLookupResult.Available)

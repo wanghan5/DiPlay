@@ -56,7 +56,6 @@ class UpdatePromptDialogTest {
     private var home: ActivityController<DiPlayActivity>? = null
 
     @Before fun setUp() {
-        com.shilapi.xcertplay.update.UpdateChannelStore.save(context, com.shilapi.xcertplay.update.UpdateChannel.STABLE)
         CarPlayBackgroundSession.clear()
         ReflectionHelpers.setField(CarPlayScreen, "open", null)
         // Most cases are about a driver who turned the dialog on; the default is covered on its own.
@@ -139,7 +138,6 @@ class UpdatePromptDialogTest {
     /** Off by default: Home keeps its notice, and nothing interrupts a driver who never asked for the dialog. */
     @Test fun nothingIsOfferedUntilTheDriverTurnsTheDialogOn() {
         UpdateAvailability.clearAllForTest(context)
-        com.shilapi.xcertplay.update.UpdateChannelStore.save(context, com.shilapi.xcertplay.update.UpdateChannel.STABLE)
         UpdateAvailability.save(context, release("v0.2.99"))
 
         val controller = openHome()

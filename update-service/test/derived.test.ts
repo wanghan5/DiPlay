@@ -190,7 +190,7 @@ describe("legacy latest read path", () => {
   });
 });
 
-describe("admin mutation keeps derived objects fresh", () => {
+describe("derived objects stay fresh after a release mutation", () => {
   it("writes the releases index after a rebuild", async () => {
     const writes = new Map<string, unknown>();
     const env = {

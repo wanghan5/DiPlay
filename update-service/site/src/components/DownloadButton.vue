@@ -13,7 +13,7 @@ const props = withDefaults(
     channel: UpdateChannel | null;
     label: string;
     tone?: 'primary' | 'secondary';
-    icon?: 'download' | 'flask';
+    icon?: 'download';
     unavailableText?: string;
   }>(),
   { tone: 'primary', icon: 'download', unavailableText: '暂无版本' },
@@ -64,17 +64,7 @@ function confirmAndDownload() {
       :title="available ? version : undefined"
       @click="open"
     >
-      <svg v-if="icon === 'flask'" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M9.5 3.5h5M10.5 3.5v4.7L6.4 16a1.9 1.9 0 0 0 1.7 2.8h7.8a1.9 1.9 0 0 0 1.7-2.8l-4.1-7.8V3.5"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-        <path d="M8.2 14h7.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-      </svg>
-      <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
           d="M12 4v9m0 0-3.4-3.4M12 13l3.4-3.4M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16"
           stroke="currentColor"
@@ -124,7 +114,6 @@ function confirmAndDownload() {
               · SHA-256 <code>{{ channel.artifact.sha256 }}</code></template
             >
           </p>
-          <p v-if="channel.key === 'beta'">这是测试版，可能不稳定，请谨慎使用。</p>
           <p>
             依 GPL-3.0 分发，与本安装包对应的完整源码见
             <a :href="site.sourceRefUrl || site.repoUrl" target="_blank" rel="noopener">源码仓库</a>。

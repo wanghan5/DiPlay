@@ -3,16 +3,8 @@ name: Publish DiPlay update
 on:
   workflow_dispatch:
     inputs:
-      channel:
-        description: Update channel
-        type: choice
-        options:
-          - stable
-          - beta
-          - alpha
-        default: stable
       version_name:
-        description: versionName override (required for alpha/beta, e.g. 0.2.23-camry-v2-alpha.1)
+        description: versionName override (e.g. 0.2.23-camry-v2)
         type: string
         default: ''
       full_validation:
@@ -28,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-diplay-android-${{ github.event.inputs.channel || 'stable' }}
+  group: release-diplay-android-stable
   cancel-in-progress: false
 
 jobs:
@@ -41,7 +33,7 @@ jobs:
     env:
       APP_ID: diplay
       PLATFORM: android
-      CHANNEL: ${{ github.event.inputs.channel || 'stable' }}
+      CHANNEL: stable
       DIPLAY_VERSION_NAME: ${{ inputs.version_name }}
       KV_NAMESPACE_ID: ${{ vars.KV_NAMESPACE_ID }}
       UPDATE_API_BASE: ${{ vars.UPDATE_API_BASE }}
@@ -92,12 +84,6 @@ jobs:
           if [ "$DEPLOY_UPDATE_SITE" = true ] && [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::Set CLOUDFLARE_API_TOKEN when deploying the update site."
             missing=1
-          fi
-          if [ "$CHANNEL" = "alpha" ] || [ "$CHANNEL" = "beta" ]; then
-            if [ -z "$DIPLAY_VERSION_NAME" ]; then
-              echo "::error::Set version_name like x.y.z-camry-vN-${CHANNEL}.1 for the ${CHANNEL} channel."
-              missing=1
-            fi
           fi
           exit "$missing"
 
@@ -167,14 +153,14 @@ jobs:
           :pioneer-adapter:testDebugUnitTest :shared:testDebugUnitTest
           :common:testDebugUnitTest :home:testDebugUnitTest
           :mobile:lintDebug :home:lintDebug :maphost:lintDebug
-          -PdiplayUpdateChannel="${CHANNEL}" --build-cache --stacktrace
+          --build-cache --stacktrace
 
       - name: Build signed release
         run: >-
           ./gradlew :mobile:assembleRelease -PdiplaySourceOnly=false
           -PdiplayOfficialCertSha256="${OFFICIAL_SIGNING_CERT_SHA256}"
           -PdiplayUpdateApiBaseUrl="${UPDATE_API_BASE}"
-          -PdiplayUpdateChannel="${CHANNEL}" --build-cache --stacktrace
+          --build-cache --stacktrace
 
       - name: Read and verify the built version
         run: |
@@ -227,9 +213,6 @@ jobs:
           python3 scripts/check_camry_apk.py "$APK" --dexdump "$(dirname "$AAPT")/dexdump"
           VERSION_NAME="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p" | head -n 1)"
           VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionCode='\([^']*\)'.*/\1/p" | head -n 1)"
-          BUILD_CHANNEL="$("$AAPT" dump xmltree "$APK" AndroidManifest.xml \
-            | awk '/com.shilapi.xcertplay.UPDATE_CHANNEL/{seen=1; next} seen && /android:value/{print; exit}' \
-            | sed -n 's/.*="\([^"]*\)".*/\1/p')"
           test -n "$VERSION_NAME" || { echo "::error::Could not read versionName"; exit 1; }
           case "$VERSION_NAME" in
             .|..|*/*) echo "::error::versionName cannot be used as an object key: $VERSION_NAME"; exit 1 ;;
@@ -237,11 +220,7 @@ jobs:
           case "$VERSION_CODE" in
             ''|*[!0-9]*) echo "::error::Could not read a numeric versionCode: '$VERSION_CODE'"; exit 1 ;;
           esac
-          test "$BUILD_CHANNEL" = "$CHANNEL" || {
-            echo "::error::APK update channel '$BUILD_CHANNEL' does not match publishing channel '$CHANNEL'"
-            exit 1
-          }
-          EXPECTED="$(DIPLAY_VERSION_NAME="$DIPLAY_VERSION_NAME" ./gradlew -q :mobile:printVersion -PdiplayUpdateChannel="$CHANNEL" | grep '^versionName=')"
+          EXPECTED="$(DIPLAY_VERSION_NAME="$DIPLAY_VERSION_NAME" ./gradlew -q :mobile:printVersion | grep '^versionName=')"
           test "$EXPECTED" = "versionName=$VERSION_NAME versionCode=$VERSION_CODE" || {
             echo "::error::APK $VERSION_NAME ($VERSION_CODE) does not match Gradle $EXPECTED"
             exit 1
@@ -362,7 +341,6 @@ jobs:
             --key "${ASSET_PREFIX}/SHA256SUMS.txt" \
             --file "$RELEASE_DIR/SHA256SUMS.txt" \
             --content-type "text/plain; charset=utf-8"
-          # CI never moves the delivered version; an admin selects and enables it in /admin/.
 
       - name: Publish CNB Release
         id: cnb
@@ -372,19 +350,12 @@ jobs:
           CNB_RELEASE_TOKEN: ${{ secrets.CNB_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
-          if [ "$CHANNEL" = "stable" ]; then
-            prerelease=false
-            make_latest=true
-          else
-            prerelease=true
-            make_latest=false
-          fi
           CNB_CHECKSUMS_FILE="$RELEASE_DIR/SHA256SUMS.txt" \
           CNB_CHECKSUMS_ASSET_NAME="SHA256SUMS.txt" \
           CNB_MANIFEST_FILE="$RELEASE_DIR/$RELEASE_MANIFEST" \
           CNB_MANIFEST_ASSET_NAME="${APP_VERSION}.json" \
-          CNB_PRERELEASE="$prerelease" \
-          CNB_MAKE_LATEST="$make_latest" \
+          CNB_PRERELEASE=false \
+          CNB_MAKE_LATEST=true \
             bash scripts/ci/publish_cnb_release.sh \
               "$RELEASE_DIR/$APK_NAME" "$CNB_RELEASE_TAG" "$VERSION_NAME" \
               "$RELEASE_DIR/RELEASE_NOTES.md" \
@@ -452,13 +423,50 @@ jobs:
                 --arg mirror "$CNB_MIRROR_EXPECTED" \
                 '.version == $version and .versionName == $versionName and .management.enabled == false and
                  ($mirror != "true" or ((.artifacts[0].mirrors[0].url // "") | startswith("https://cnb.cool/")))' > /dev/null; then
-              echo "Verified ${MANIFEST_KEY} -> ${APP_VERSION} (${VERSION_NAME}); waiting for an admin to publish it"
+              echo "Verified ${MANIFEST_KEY} -> ${APP_VERSION} (${VERSION_NAME})"
               exit 0
             fi
             echo "Waiting for ${MANIFEST_KEY} to report ${APP_VERSION} (attempt ${attempt})"
             sleep 5
           done
           echo "::error::The uploaded manifest did not report ${APP_VERSION}"
+          exit 1
+
+      - uses: actions/setup-node@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: update-service/package-lock.json
+
+      - name: Set the release as the current stable version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.R2_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npm ci --prefix update-service
+          node update-service/scripts/promote-release.mjs \
+            --app "$APP_ID" \
+            --platform "$PLATFORM" \
+            --channel "$CHANNEL" \
+            --release-key "$VERSION_NAME"
+
+      - name: Verify the current stable update link
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          API_URL="${UPDATE_API_BASE%/}/api/v1/apps/${APP_ID}/${PLATFORM}/${CHANNEL}/latest?id=ci-release-verify"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if BODY="$(curl -fsS "$API_URL" 2>/dev/null)" \
+              && printf '%s' "$BODY" | jq -e --arg version "$APP_VERSION" --argjson code "$VERSION_CODE" \
+                '.version == $version and .versionCode == $code' > /dev/null; then
+              echo "The stable update link now serves ${APP_VERSION} (${VERSION_CODE})"
+              exit 0
+            fi
+            echo "Waiting for the stable update link to serve ${APP_VERSION} (attempt ${attempt})"
+            sleep 5
+          done
+          echo "::error::The stable update link did not serve ${APP_VERSION}"
           exit 1
 
       - name: Tag the release
@@ -486,7 +494,6 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             args=(--title "DiPlay ${APP_VERSION}" --notes-file "$RELEASE_DIR/RELEASE_NOTES.md"
               --target "$GITHUB_SHA" --latest=false)
-            if [ "$CHANNEL" != "stable" ]; then args+=(--prerelease); fi
             gh release create "$TAG" "${args[@]}"
           fi
           gh release upload "$TAG" \

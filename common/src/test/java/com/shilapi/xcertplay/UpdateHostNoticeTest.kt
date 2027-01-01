@@ -9,8 +9,6 @@ import android.widget.TextView
 import com.shilapi.xcertplay.airplay.AirPlayIdentity
 import com.shilapi.xcertplay.host.R
 import com.shilapi.xcertplay.update.UpdateAvailability
-import com.shilapi.xcertplay.update.UpdateChannel
-import com.shilapi.xcertplay.update.UpdateChannelStore
 import com.shilapi.xcertplay.update.UpdateRelease
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -78,8 +76,7 @@ class UpdateHostNoticeTest {
 
     private fun saveCachedUpdate() {
         shadowOf(application.packageManager).getInternalMutablePackageInfo(application.packageName)?.versionCode = 1
-        UpdateChannelStore.save(application, UpdateChannel.STABLE)
-        UpdateAvailability.save(application, release(), UpdateChannel.STABLE)
+        UpdateAvailability.save(application, release())
     }
 
     private fun release() = UpdateRelease(

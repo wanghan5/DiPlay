@@ -20,7 +20,7 @@ function readLimit(request: Request): number {
   return Math.min(MAX_LIMIT, Math.max(1, Number(raw)));
 }
 
-// The index is written by the publisher and by admin mutations; its absence
+// The index is written by the publisher and by release promotion; its absence
 // only costs the legacy multi-read fallback.
 async function readReleasesIndex(
   env: Env,

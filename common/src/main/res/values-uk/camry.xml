@@ -123,27 +123,13 @@
   <string name="retry_carplay_connection">Retry connection</string>
   <string name="auto_grant_incomplete">Setup did not verify every requested permission. Check each status below; enable network ADB and retry, or use the manual setup. Existing permissions are kept.</string>
   <string name="settings_update_flavor_note">Це оновлення для адаптації DiPlay для Camry A Navigation, а не оновлення оригінального DiPlay.</string>
-  <string name="settings_update_channel">Канал оновлень</string>
-  <string name="update_channel_stable">Стабільна версія</string>
-  <string name="update_channel_beta">Бета-версія</string>
-  <string name="update_channel_alpha">Alpha</string>
-  <string name="settings_update_beta_warning">Бета-версії можуть бути нестабільними. Повернутися до стабільної версії можна будь-коли; встановлена бета-версія не буде знижена.</string>
-  <string name="settings_update_alpha_warning">Alpha updates are early test builds and may be unstable. You can switch back to Stable or Beta at any time; an installed alpha build is not downgraded.</string>
-  <string name="settings_update_channel_busy">Дочекайтеся завершення поточного завантаження, щоб змінити канал.</string>
   <string name="update_channel_unavailable">Для цього каналу немає доступних випусків.</string>
-  <string name="update_channel_switch_title">Змінити канал оновлень</string>
-  <string name="update_channel_switch_discard">Під час зміни каналу завантажене оновлення буде видалено. Продовжити?</string>
-  <string name="update_channel_switch_confirm">Змінити</string>
-  <string name="update_available_home_beta">Доступне оновлення бета-версії · %1$s</string>
-  <string name="update_available_home_alpha">Alpha update available · %1$s</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">Зрозуміло</string>
 
 
 
   <string name="update_available_connection">Доступна нова версія %1$s</string>
-  <string name="update_available_connection_beta">Доступна нова бета-версія %1$s</string>
-  <string name="update_available_connection_alpha">New alpha version %1$s is available</string>
   <string name="update_available_connection_action">Натисніть, щоб оновитися в розділі «Про програму»</string>
   <string name="settings_show_free_safety_notice">Показувати повідомлення про безкоштовне використання й безпеку</string>
   <string name="settings_show_free_safety_notice_description">Показує попередження про безкоштовне використання та ризики безпеки на головному екрані DiPlay і екрані очікування підключення. Вимкнення приховує лише це попередження; початкове повідомлення та відомості про ліцензії відкритого коду залишаються доступними.</string>
