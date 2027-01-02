@@ -14,7 +14,7 @@ object VehicleAudioRouting {
             }
         }
 
-    private val pioneerRoute = protectedRoute(PioneerAudioRouteAdapter)
+    private val pioneerRoute = PioneerAudioRouteAdapter
     private val defaultRoute = protectedRoute(DefaultAudioRouteController)
     // Reuse wrappers on the PCM write path, while still honoring adaptation changes.
     val selected: AudioRouteController

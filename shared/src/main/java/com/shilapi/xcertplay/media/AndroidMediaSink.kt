@@ -127,7 +127,9 @@ internal class AudioFocusCoordinator(
             }
             ensureVehicleSource(channel)
         }
-        if (channel != AudioChannel.PHONE && audioRouting.independentSpeechFocus(attributes)) {
+        // MIX carries music as well as prompts. Keep music on the normal focus lifecycle.
+        if ((channel == AudioChannel.NAVIGATION || channel == AudioChannel.ASSISTANT) &&
+            audioRouting.independentSpeechFocus(attributes)) {
             independentSpeechTracks.add(track)
             if (independentSpeechRequest == null) {
                 val speechListener = AudioManager.OnAudioFocusChangeListener { change ->
@@ -396,7 +398,10 @@ class AndroidMediaSink(
 
     private val navigationPromptFocus = NavigationPromptFocus(
         appContext,
-        promptFocusEnabled = navigationPromptAudioFocus,
+        // The Pioneer MIX renderer owns prompt focus. A second generic duck request
+        // would compete with its firmware stream and could outlive the prompt.
+        promptFocusEnabled = navigationPromptAudioFocus &&
+            (navigationChannel != 0 || VehicleAudioRouting.selected.streamType(AudioChannel.NAVIGATION) == null),
         audioFocusEnabled = audioFocusEnabled,
         attributes = { navigationRouteAttributes(navigationChannel) },
         report = onAudioDiagnostic,
@@ -2759,19 +2764,16 @@ private class AudioRenderer(
             .build()
 
     /**
-     * Shares a sink-level focus request across all active non-navigation renderers.
-     * Navigation guidance takes no focus here: it overlays media without ducking it. The opt-in
+     * Pioneer MIX needs its own focus while the navigation track is active.
+     * Ordinary navigation still overlays music without claiming renderer focus. The opt-in
      * [NavigationPromptFocus] requests focus for each prompt, between duckAudio and unduckAudio.
      */
     private fun requestAudioFocus() {
         val channel = streamChannel() ?: return
         val attributes = trackAttributes ?: return
-        if (channel == AudioChannel.NAVIGATION) {
+        if (channel == AudioChannel.NAVIGATION && !VehicleAudioRouting.selected.independentSpeechFocus(attributes)) {
             Log.i(TAG, "audio focus skipped channel=NAVIGATION; overlays without ducking")
             return
-        }
-        if (VehicleAudioRouting.available && VehicleAudioRouting.selected.focusStream(attributes) != null) {
-            audioFocusCoordinator.ensureVehicleSource(channel)
         }
         track?.let { audioFocusCoordinator.acquire(it, channel, attributes) }
     }

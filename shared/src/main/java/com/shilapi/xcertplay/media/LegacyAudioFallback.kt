@@ -1,8 +1,8 @@
 package com.shilapi.xcertplay.media
 
 import android.media.AudioAttributes
-import android.media.AudioManager
 import android.util.Log
+import com.shilapi.xcertplay.vehicle.runtime.VehicleAudioRouting
 
 /** A ROM can reject a legacy stream by throwing or returning an uninitialized track. */
 internal object LegacyAudioFallback {
@@ -21,12 +21,12 @@ internal object LegacyAudioFallback {
     }
 
     /**
-     * The attributes of a chosen legacy stream, or null to keep usage routing. Android accepts only its
-     * defined legacy stream IDs here. BYD audio policy can map these standard streams to vehicle outputs;
-     * arbitrary channel numbers are not valid AudioAttributes legacy stream types.
+     * Keep vehicle stream IDs in the configured attributes on API 23–28, where AudioTrack cannot
+     * report them back. The active adapter admits only the extensions understood by its firmware.
+     * A rejected ID still falls back to ordinary Android usage routing.
      */
     fun attributes(streamType: Int): AudioAttributes? {
-        if (streamType !in AudioManager.STREAM_SYSTEM..AudioManager.STREAM_ACCESSIBILITY) return null
+        if (!VehicleAudioRouting.selected.acceptsLegacyStream(streamType)) return null
         return try {
             AudioAttributes.Builder().setLegacyStreamType(streamType).build()
         } catch (error: Exception) {

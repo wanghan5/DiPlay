@@ -3,7 +3,6 @@ package com.shilapi.xcertplay.vehicle.adapters.pioneer
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.AudioTrack
-import android.os.Build
 import com.shilapi.xcertplay.media.AudioChannel
 import com.shilapi.xcertplay.vehicle.api.AudioRouteController
 import com.shilapi.xcertplay.vehicle.api.DefaultAudioRouteController
@@ -22,7 +21,7 @@ internal object PioneerAudioRouteAdapter : AudioRouteController {
     }
 
     override fun streamType(channel: AudioChannel): Int? = if (!available) null else when (channel) {
-        AudioChannel.MEDIA -> 401 // FRONT bus, com.tencent.wecarflow.media token
+        AudioChannel.MEDIA -> 400 // MIX works independently of the selected FRONT source.
         AudioChannel.PHONE -> com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.current().callStream // Native WeChat VoIP route on GUANGFENG_819.
         else -> 400 // MIX bus, same navigation token/path as Amap
     }
@@ -38,16 +37,6 @@ internal object PioneerAudioRouteAdapter : AudioRouteController {
     override fun acceptsLegacyStream(stream: Int): Boolean =
         DefaultAudioRouteController.acceptsLegacyStream(stream) || (available && stream in 400..402)
 
-    /** Audio focus alone cannot switch from FM/BT to TAI_AUDIO on this firmware. */
-    override fun selectMediaSource(report: (String) -> Unit) {
-        if (!available) return
-        runCatching {
-            val controllerClass = Class.forName("jp.pioneer.ceam.MediaManager.MediaController")
-            val controller = controllerClass.getMethod("getInstance").invoke(null)
-            PioneerMediaSourceGate.withSelectedSource(controller, report) { }
-        }.onFailure {
-            report("Audio: Pioneer media source selection failed: ${it.javaClass.simpleName}")
-        }
-    }
-
+    // MIX does not need the factory player or a switch to TAI_AUDIO.
+    override fun selectMediaSource(report: (String) -> Unit) = Unit
 }

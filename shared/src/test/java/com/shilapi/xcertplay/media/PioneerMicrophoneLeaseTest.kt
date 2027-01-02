@@ -106,16 +106,16 @@ class PioneerMicrophoneLeaseTest {
         }
     }
 
-    @Test fun sourceTransitionMustFinishBeforeMicGrantAndLaterPlaybackMustNotResetIt() {
+    @Test fun micGrantAndPlaybackPreserveTheSelectedSource() {
         PioneerWiredSession.begin(PioneerWiredSession.Backend.VPN)
-        controller.source = 0
+        controller.source = 205
         val lease = checkNotNull(acquire())
-        assertEquals(300, controller.source)
+        assertEquals(205, controller.source)
         assertEquals("test.diplay", controller.token)
-        assertEquals(1, controller.sourceChanges)
+        assertEquals(0, controller.sourceChanges)
         com.shilapi.xcertplay.vehicle.adapters.pioneer.PioneerMediaSourceGate.withSelectedSource(controller, {}) { }
         assertEquals("test.diplay", controller.token)
-        assertEquals(1, controller.sourceChanges)
+        assertEquals(0, controller.sourceChanges)
         lease.close()
         assertEquals(1, controller.releases)
     }
@@ -181,10 +181,10 @@ class PioneerMicrophoneLeaseTest {
         PioneerWiredSession.begin(PioneerWiredSession.Backend.VPN)
         val lease = checkNotNull(acquire())
         controller.token = "com.tencent.mm"
-        controller.source = 0
+        controller.source = 205
         assertTrue(lease.restoreOwnership())
-        assertEquals(300, controller.source)
-        assertEquals(1, controller.sourceChanges)
+        assertEquals(205, controller.source)
+        assertEquals(0, controller.sourceChanges)
         assertEquals("test.diplay", controller.token)
         lease.close()
         assertFalse(lease.restoreOwnership())

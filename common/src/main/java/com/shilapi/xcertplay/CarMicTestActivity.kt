@@ -168,7 +168,7 @@ class CarMicTestActivity : Activity() {
         column.addView(recordRow)
 
         playbackStatus = TextView(this).apply {
-            text = "回放：未播放。回放会切到车机媒体通道。"
+            text = "回放：未播放。回放默认保留当前车机音源。"
             textSize = 14f
             setPadding(0, dp(12), 0, dp(4))
             isFocusable = false
@@ -190,7 +190,7 @@ class CarMicTestActivity : Activity() {
             ).apply { topMargin = dp(4) },
         )
         column.addView(TextView(this).apply {
-            text = "回放使用 CarPlay 媒体同款车机适配：优先 Pioneer 媒体流 401 / TAI_AUDIO 源，并申请媒体音频焦点。"
+            text = "回放使用 CarPlay 媒体同款车机适配：默认使用先锋混音通道 400，保留当前车机音源。"
             textSize = 12f
             setTextColor(0xFF9AA4AE.toInt())
             setPadding(0, dp(6), 0, 0)
@@ -243,10 +243,6 @@ class CarMicTestActivity : Activity() {
         }
     }
 
-    private fun defaultPlaybackStream(): Int =
-        if (com.shilapi.xcertplay.pioneer.PioneerUsbPolicy.matchesDevice() &&
-            !intent.getBooleanExtra("standardPlayback", false)) 403 else 0
-
     private fun play(item: CarMicTestRecording) {
         if (CarMicTestRecorder.isRunning()) {
             toast("请先停止录音再回放")
@@ -255,7 +251,7 @@ class CarMicTestActivity : Activity() {
         CarMicTestPlayer.play(this, item.file,
             standardRoute = intent.getBooleanExtra("standardPlayback", false),
             stereo = intent.getBooleanExtra("stereoPlayback", true),
-            playbackStream = intent.getIntExtra("playbackStream", defaultPlaybackStream())) { line ->
+            playbackStream = intent.getIntExtra("playbackStream", 0)) { line ->
             PioneerDebugRuntime.log(applicationContext, line)
         }
         toast("正在通过车机媒体通道回放")
@@ -355,7 +351,7 @@ class CarMicTestActivity : Activity() {
                 "回放已停止" + (reason?.let { "（$it）" } ?: "")
             }
             "failed" -> "回放失败：" + playback.optString("error", "未知错误")
-            else -> "回放：未播放。回放会切到车机媒体通道。"
+            else -> "回放：未播放。回放默认保留当前车机音源。"
         }
     }
 
@@ -557,7 +553,7 @@ class CarMicTestActivity : Activity() {
             .put("captureSource", intent.getStringExtra("captureSource") ?: "MIC")
             .put("gainDb", intent.getIntExtra("gainDb", 0))
             .put("voiceEffects", intent.getBooleanExtra("voiceEffects", false))
-            .put("playbackStream", intent.getIntExtra("playbackStream", defaultPlaybackStream()))
+            .put("playbackStream", intent.getIntExtra("playbackStream", 0))
             .put("standardPlayback", intent.getBooleanExtra("standardPlayback", false))
             .put("stereoPlayback", intent.getBooleanExtra("stereoPlayback", true))
             .put("feedback", guidedFeedback)

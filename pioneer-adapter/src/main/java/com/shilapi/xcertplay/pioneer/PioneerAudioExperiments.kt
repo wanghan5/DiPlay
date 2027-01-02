@@ -11,7 +11,8 @@ object PioneerAudioExperiments {
         val revision: Long = 0,
         val testId: String = "BASELINE",
         val micSource: String = "MIC",
-        val callMode: String = "COMMUNICATION",
+        // A CarPlay call already has a duplex stream. Leave the head unit's BT phone mode alone.
+        val callMode: String = "KEEP",
         val micGrantOrder: String = "SOURCE_FIRST",
         val grantDelayMs: Int = 150,
         val sourceDelayMs: Int = 150,
@@ -23,13 +24,13 @@ object PioneerAudioExperiments {
         val softwareAec: String = "DEFAULT",
         val platformEffects: String = "DEFAULT",
         val callStream: Int = 400,
-        val callFocus: String = "TRANSIENT",
+        val callFocus: String = "MIX",
         val blockCompanionPlay: Boolean = true,
         val muteLocalMedia: Boolean = true,
         val micIdentity: String = "APP",
         val playbackIdentity: String = "DEFAULT",
         val reassertAfterStartMs: Int = 0,
-        val callSourcePolicy: String = "MEDIA_300",
+        val callSourcePolicy: String = "PRESERVE_CURRENT",
         val oversizePcmPacketMs: Int = 10,
     ) {
         fun json(): JSONObject = JSONObject().put("revision", revision).put("testId", testId)
@@ -118,7 +119,7 @@ object PioneerAudioExperiments {
             merged.getBoolean("blockCompanionPlay"), merged.getBoolean("muteLocalMedia"),
             choice("micIdentity", setOf("APP", "WECHAT")), choice("playbackIdentity", setOf("DEFAULT", "APP", "WECHAT")),
             number("reassertAfterStartMs", 0..3000),
-            choice("callSourcePolicy", setOf("PRESERVE_PHONE", "MEDIA_300")),
+            choice("callSourcePolicy", setOf("PRESERVE_CURRENT", "PRESERVE_PHONE", "MEDIA_300")),
             merged.getInt("oversizePcmPacketMs").also { require(it in setOf(0, 5, 10, 20)) { "oversizePcmPacketMs must be 0,5,10,20" } })
         require(!(next.softwareAec == "ON" && next.platformEffects == "ON")) { "Software and platform AEC cannot both be forced ON" }
         return next
