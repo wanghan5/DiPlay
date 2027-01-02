@@ -115,7 +115,7 @@ describe("v2 update and security check", () => {
   });
 
   it("keeps the Camry revision in the OTA name and download paths", async () => {
-    const version = "0.2.23-camry-v2";
+    const version = "0.2.23-Camry-v2";
     const prefix = `apps/diplay/android/stable/${version}`;
     const release = {
       ...manifest, version, versionName: version, versionCode: 22302900,
