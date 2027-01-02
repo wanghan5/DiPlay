@@ -133,7 +133,6 @@
   <string name="wireless_startup_retries_exhausted">Automatic retries stopped. Check the connection and retry manually.</string>
   <string name="retry_carplay_connection">Retry connection</string>
   <string name="auto_grant_incomplete">Setup did not verify every requested permission. Check each status below; enable network ADB and retry, or use the manual setup. Existing permissions are kept.</string>
-  <string name="settings_update_flavor_note">Esta actualización es para la adaptación de DiPlay para Camry A Navigation, no es una actualización de la versión original de DiPlay.</string>
   <string name="update_channel_unavailable">No hay ninguna versión disponible para este canal.</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">Entendido</string>
@@ -142,7 +141,6 @@
 
   <string name="update_available_connection">Nueva versión %1$s disponible</string>
   <string name="update_available_connection_action">Toca para actualizar en Acerca de</string>
-  <string name="home_title">DiPlay凯美瑞A导航适配版</string>
   <string name="settings_update_client_id">ID de cliente: %1$s</string>
   <string name="settings_update_client_id_unavailable">ID de cliente no disponible</string>
   <string name="settings_pioneer_wireless_hotspot">Punto de acceso del vehículo de 5 GHz (experimental)</string>

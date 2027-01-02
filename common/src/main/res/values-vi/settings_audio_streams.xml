@@ -1,0 +1,20 @@
+<resources>
+    <!-- Index 0 selects automatic routing. Indices 1–10 are Android legacy stream IDs. -->
+    <string-array name="settings_audio_stream_names">
+        <item>Tự động</item>
+        <item>Hệ thống</item>
+        <item>Nhạc chuông</item>
+        <item>Đa phương tiện</item>
+        <item>Báo thức</item>
+        <item>Thông báo</item>
+        <item>Cuộc gọi Bluetooth</item>
+        <item>Âm hệ thống bắt buộc</item>
+        <item>Âm quay số</item>
+        <item>Tổng hợp giọng nói</item>
+        <item>Trợ năng</item>
+    </string-array>
+    <string name="settings_audio_vendor_stream">Kênh mở rộng</string>
+    <string name="settings_audio_speaker">Loa</string>
+    <string name="settings_audio_wired">Tai nghe có dây</string>
+    <string name="settings_audio_preview_output">%1$s → %2$s</string>
+</resources>

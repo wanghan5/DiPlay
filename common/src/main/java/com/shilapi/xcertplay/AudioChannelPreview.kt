@@ -1,11 +1,14 @@
 package com.shilapi.xcertplay
 
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.shilapi.xcertplay.media.AudioChannel
+import com.shilapi.xcertplay.vehicle.runtime.VehicleAudioRouting
 import java.io.Closeable
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -14,7 +17,10 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.sin
 
 /** Plays one short tone through the same legacy stream route used by CarPlay audio. */
-internal class AudioChannelPreview(private val onUnavailable: (Int) -> Unit) : Closeable {
+internal class AudioChannelPreview(
+    private val onUnavailable: (Int) -> Unit,
+    private val onOutput: (Int, AudioDeviceInfo) -> Unit,
+) : Closeable {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor { task ->
         Thread(task, "diplay-channel-preview").apply { isDaemon = true }
@@ -40,7 +46,9 @@ internal class AudioChannelPreview(private val onUnavailable: (Int) -> Unit) : C
                 )
                 check(minimum > 0) { "No PCM output buffer is available" }
                 val bufferBytes = maxOf(minimum, SAMPLE_RATE / 10 * 2)
-                val built = if (channel == 0) {
+                val role = if (navigation) AudioChannel.NAVIGATION else AudioChannel.MEDIA
+                val stream = channel.takeIf { it != 0 } ?: VehicleAudioRouting.selected.streamType(role) ?: 0
+                val built = if (stream == 0) {
                     AudioTrack.Builder()
                         .setAudioAttributes(
                             AudioAttributes.Builder()
@@ -63,7 +71,7 @@ internal class AudioChannelPreview(private val onUnavailable: (Int) -> Unit) : C
                 } else {
                     // Match playback and let the head unit handle vendor-specific stream types.
                     @Suppress("DEPRECATION")
-                    AudioTrack(channel, SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO,
+                    AudioTrack(stream, SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO,
                         AudioFormat.ENCODING_PCM_16BIT, bufferBytes, AudioTrack.MODE_STREAM)
                 }
                 track = built
@@ -81,6 +89,12 @@ internal class AudioChannelPreview(private val onUnavailable: (Int) -> Unit) : C
                     written += count
                 }
                 if (!closed && generation.get() == request && written == pcm.size) {
+                    // Android only reports the routed device while the track is playing.
+                    runCatching { built.routedDevice }.getOrNull()?.let { device ->
+                        mainHandler.post {
+                            if (!closed && generation.get() == request) onOutput(channel, device)
+                        }
+                    }
                     Log.i(TAG, "Preview started channel=$channel navigation=$navigation")
                 }
                 Thread.sleep(120L)
