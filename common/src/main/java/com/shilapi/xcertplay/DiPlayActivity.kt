@@ -140,6 +140,7 @@ internal enum class SettingsCategory {
 internal enum class SettingsSection {
     CAMRY_ADAPTATION,
     CAMRY_HUD,
+    CAMRY_METER,
     CAMRY_APPLICATIONS,
     CARPLAY_CONTROLS,
     WHEEL_KEYS,
@@ -186,7 +187,12 @@ internal object SettingsInformationArchitecture {
             SettingsSection.WHEEL_KEYS,
             SettingsSection.CAR_BUTTON,
         ),
-        SettingsCategory.CAMRY to setOf(SettingsSection.CAMRY_ADAPTATION, SettingsSection.CAMRY_HUD, SettingsSection.CAMRY_APPLICATIONS),
+        SettingsCategory.CAMRY to setOf(
+            SettingsSection.CAMRY_ADAPTATION,
+            SettingsSection.CAMRY_HUD,
+            SettingsSection.CAMRY_METER,
+            SettingsSection.CAMRY_APPLICATIONS,
+        ),
         SettingsCategory.DIAGNOSTICS to setOf(SettingsSection.DIAGNOSTICS),
         SettingsCategory.ADVANCED to setOf(
             SettingsSection.CLUSTER_MAP,
@@ -456,6 +462,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         super.onCreate(savedInstanceState)
         BootReceiver.consumeLaunch(intent)
         UpdateMaintenance.schedule(applicationContext, installedVersionCode())
+        com.shilapi.xcertplay.hud.ToyotaMeterSong.init(applicationContext)
         com.shilapi.xcertplay.pioneer.PioneerDebugRuntime.log(this,
             "UI_ROUTE home create action=${intent.action} page=${intent.getStringExtra("page")} session=${CarPlayBackgroundSession.hasSession()} host=${CarPlayBackgroundSession.hasHost()}")
         PioneerDebugIntegration.ensure(this)
@@ -2196,10 +2203,68 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 com.shilapi.xcertplay.pioneer.PioneerMediaControlSettings.acceptsPlayback(this)) { enabled ->
                 com.shilapi.xcertplay.pioneer.PioneerMediaControlSettings.setAcceptsPlayback(this, enabled)
             }
+
+            card.addView(space(12))
+            card.addView(label(getString(R.string.settings_camry_card_title), 16, TEXT, true).apply {
+                setPadding(0, 0, 0, dp(4))
+            })
+            card.addView(label(getString(R.string.settings_camry_card_description), 14, MUTED).apply {
+                setPadding(0, 0, 0, dp(8))
+            })
+            searchIndexSink?.add(getString(R.string.settings_camry_card_title))
+            toggle(card, getString(R.string.settings_camry_card_expression),
+                getString(R.string.settings_camry_card_expression_description),
+                com.shilapi.xcertplay.pioneer.PioneerCardSettings.showExpression(this)) { enabled ->
+                com.shilapi.xcertplay.pioneer.PioneerCardSettings.setShowExpression(this, enabled)
+                com.shilapi.xcertplay.PioneerCardStartupService.refresh(this)
+            }
+            toggle(card, getString(R.string.settings_camry_card_carplay_status),
+                getString(R.string.settings_camry_card_carplay_status_description),
+                com.shilapi.xcertplay.pioneer.PioneerCardSettings.showCarPlayStatus(this)) { enabled ->
+                com.shilapi.xcertplay.pioneer.PioneerCardSettings.setShowCarPlayStatus(this, enabled)
+                com.shilapi.xcertplay.PioneerCardStartupService.refresh(this)
+            }
+
+            card.addView(space(12))
+            card.addView(label(getString(R.string.settings_camry_steering_wheel_keys_title), 16, TEXT, true).apply {
+                setPadding(0, 0, 0, dp(4))
+            })
+            card.addView(label(getString(R.string.settings_camry_steering_wheel_keys_description), 14, MUTED).apply {
+                setPadding(0, 0, 0, dp(8))
+            })
+            searchIndexSink?.add(getString(R.string.settings_camry_steering_wheel_keys_title))
+            val steeringWheelSettings = com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings
+            for ((key, title, description) in listOf(
+                Triple(com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.Key.PREVIOUS,
+                    R.string.settings_camry_steering_wheel_key_previous,
+                    R.string.settings_camry_steering_wheel_key_previous_description),
+                Triple(com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.Key.NEXT,
+                    R.string.settings_camry_steering_wheel_key_next,
+                    R.string.settings_camry_steering_wheel_key_next_description),
+                Triple(com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.Key.PLAY_PAUSE,
+                    R.string.settings_camry_steering_wheel_key_play_pause,
+                    R.string.settings_camry_steering_wheel_key_play_pause_description),
+                Triple(com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.Key.PHONE,
+                    R.string.settings_camry_steering_wheel_key_phone,
+                    R.string.settings_camry_steering_wheel_key_phone_description),
+                Triple(com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.Key.SIRI,
+                    R.string.settings_camry_steering_wheel_key_siri,
+                    R.string.settings_camry_steering_wheel_key_siri_description),
+            )) {
+                toggle(card, getString(title), getString(description),
+                    steeringWheelSettings.enabled(this, key)) { enabled ->
+                    steeringWheelSettings.setEnabled(this, key, enabled)
+                }
+            }
         }
         filteredSection(content, SettingsSection.CAMRY_HUD,
             getString(R.string.settings_camry_hud_title), R.drawable.ic_dp_navigation) { card ->
             card.addView(com.shilapi.xcertplay.settings.CamryHudSettingsSection.create(this, palette,
+                indexText = { searchIndexSink?.add(it) }))
+        }
+        filteredSection(content, SettingsSection.CAMRY_METER,
+            getString(R.string.settings_camry_meter_title), R.drawable.ic_dp_media) { card ->
+            card.addView(com.shilapi.xcertplay.settings.CamryMeterSettingsSection.create(this, palette,
                 indexText = { searchIndexSink?.add(it) }))
         }
         filteredSection(content, SettingsSection.CAMRY_APPLICATIONS,

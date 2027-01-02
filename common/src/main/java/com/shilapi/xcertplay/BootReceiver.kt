@@ -18,6 +18,11 @@ import com.shilapi.xcertplay.vehicle.adapters.pioneer.wireless.PioneerBootApFreq
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+        if (action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            PioneerCardStartupService.start(context)
+            return
+        }
+        if (action == Intent.ACTION_BOOT_COMPLETED) PioneerCardStartupService.start(context)
         // Do not mirror phone addresses, credentials or opt-ins into device-protected storage.
         if (Build.VERSION.SDK_INT >= 24 && !context.getSystemService(UserManager::class.java).isUserUnlocked) {
             Log.i(TAG, "Waiting for unlocked boot before reading connection settings")

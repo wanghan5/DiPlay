@@ -50,12 +50,14 @@ class PioneerWheelInputTest {
     @Volatile private var available = true
     private val states = LinkedBlockingQueue<JSONObject>()
     private val received = mutableListOf<PioneerWheelInput.Input>()
+    private val disabled = mutableSetOf<Int>()
     private val worker = ScheduledThreadPoolExecutor(1)
     private val wheel = PioneerWheelInput(
         onKey = { received.add(it); it.button != PioneerWheelInput.Button.VOICE },
         report = { states.add(JSONObject(PioneerDebugRuntime.steeringWheelState)) },
         client = PioneerKeyManager { if (available) remote else null },
         worker = worker,
+        keyEnabled = { it !in disabled },
     )
 
     @After fun dispose() {
@@ -96,9 +98,30 @@ class PioneerWheelInputTest {
         assertTrue(send(555))
         assertFalse(send(570))
         assertFalse(send(KeyEvent.KEYCODE_HOME))
-        assertFalse(send(561))
-        assertEquals(PioneerWheelInput.Button.entries.toList(), received.map { it.button })
+        assertTrue(send(567))
+        assertTrue(send(561))
+        assertEquals(listOf(
+            PioneerWheelInput.Button.NEXT,
+            PioneerWheelInput.Button.PREVIOUS,
+            PioneerWheelInput.Button.VOICE,
+            PioneerWheelInput.Button.PLAY_PAUSE,
+            PioneerWheelInput.Button.PHONE,
+        ), received.map { it.button })
         assertTrue(received.all { it.session === owner && it.event.downTime == 15L && it.event.eventTime == 42L })
+    }
+
+    @Test fun aDisabledKeyIsNotConsumedAndDoesNotReachTheCallback() {
+        wheel.sessionChanged(Any(), true)
+        state("registering")
+        state("registered")
+        disabled += 561
+        assertFalse(send(561))
+        assertTrue(send(555))
+        assertEquals(listOf(PioneerWheelInput.Button.PREVIOUS), received.map { it.button })
+        disabled.clear()
+        assertTrue(send(561))
+        assertEquals(listOf(PioneerWheelInput.Button.PREVIOUS, PioneerWheelInput.Button.PHONE),
+            received.map { it.button })
     }
 
     @Test fun replacingSessionInvalidatesListenerAndLateStopCannotDetachReplacement() {
