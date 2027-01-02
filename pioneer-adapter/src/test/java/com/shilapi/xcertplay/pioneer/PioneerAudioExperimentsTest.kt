@@ -32,9 +32,9 @@ class PioneerAudioExperimentsTest {
         assertEquals("APP", PioneerAudioExperiments.current().micIdentity)
         assertTrue(PioneerAudioExperiments.current().ownershipRecovery)
         assertEquals(400, PioneerAudioExperiments.current().callStream)
-        assertEquals("KEEP", PioneerAudioExperiments.current().callMode)
-        assertEquals("MIX", PioneerAudioExperiments.current().callFocus)
-        assertEquals("PRESERVE_CURRENT", PioneerAudioExperiments.current().callSourcePolicy)
+        assertEquals("COMMUNICATION", PioneerAudioExperiments.current().callMode)
+        assertEquals("TRANSIENT", PioneerAudioExperiments.current().callFocus)
+        assertEquals("PRESERVE_CURRENT_EXCEPT_PHONE", PioneerAudioExperiments.current().callSourcePolicy)
         assertEquals(10, PioneerAudioExperiments.current().oversizePcmPacketMs)
     }
     @Test fun invalidOrConflictingFieldsNeverPartiallyApply() {
@@ -83,7 +83,8 @@ class PioneerAudioExperimentsTest {
             "micGrantOrder" to listOf("SOURCE_FIRST", "MIC_FIRST"),
             "micIdentity" to listOf("APP", "WECHAT"),
             "playbackIdentity" to listOf("DEFAULT", "APP", "WECHAT"),
-            "callFocus" to listOf("TRANSIENT", "MIX", "NONE"))
+            "callFocus" to listOf("TRANSIENT", "MIX", "NONE"),
+            "callSourcePolicy" to listOf("PRESERVE_CURRENT", "PRESERVE_CURRENT_EXCEPT_PHONE", "PRESERVE_PHONE", "MEDIA_300"))
         for ((key, choices) in values) for (choice in choices) {
             val patch = JSONObject().put("testId", "dimension-test").put(key, choice)
             command("SET", patch.toString())

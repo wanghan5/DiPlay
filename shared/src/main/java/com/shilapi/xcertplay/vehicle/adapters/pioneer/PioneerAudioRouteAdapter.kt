@@ -21,7 +21,7 @@ internal object PioneerAudioRouteAdapter : AudioRouteController {
     }
 
     override fun streamType(channel: AudioChannel): Int? = if (!available) null else when (channel) {
-        AudioChannel.MEDIA -> 400 // MIX works independently of the selected FRONT source.
+        AudioChannel.MEDIA -> 401 // FRONT media bus; quality priority keeps music off the navigation MIX bus.
         AudioChannel.PHONE -> com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.current().callStream // Native WeChat VoIP route on GUANGFENG_819.
         else -> 400 // MIX bus, same navigation token/path as Amap
     }
@@ -37,6 +37,20 @@ internal object PioneerAudioRouteAdapter : AudioRouteController {
     override fun acceptsLegacyStream(stream: Int): Boolean =
         DefaultAudioRouteController.acceptsLegacyStream(stream) || (available && stream in 400..402)
 
-    // MIX does not need the factory player or a switch to TAI_AUDIO.
-    override fun selectMediaSource(report: (String) -> Unit) = Unit
+    private fun selectSource(operation: PioneerMediaSourceGate.SourceOperation, report: (String) -> Unit) {
+        if (!available) return
+        runCatching {
+            val controller = Class.forName("jp.pioneer.ceam.MediaManager.MediaController")
+                .getMethod("getInstance").invoke(null)
+            PioneerMediaSourceGate.withSelectedSource(controller, report, operation = operation) { }
+        }.onFailure {
+            report("Audio: Pioneer $operation source preparation failed: ${it.javaClass.simpleName}")
+        }
+    }
+
+    override fun selectMediaSource(report: (String) -> Unit) =
+        selectSource(PioneerMediaSourceGate.SourceOperation.MEDIA, report)
+
+    override fun prepareCallAudio(report: (String) -> Unit) =
+        selectSource(PioneerMediaSourceGate.SourceOperation.CALL, report)
 }

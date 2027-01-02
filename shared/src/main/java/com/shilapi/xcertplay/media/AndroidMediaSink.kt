@@ -155,7 +155,10 @@ internal class AudioFocusCoordinator(
     @Synchronized
     fun ensureVehicleSource(channel: AudioChannel) {
         if (channel == AudioChannel.NAVIGATION || channel == AudioChannel.ASSISTANT) return
-        if (!closed && audioRouting.available) audioRouting.selectMediaSource(report)
+        if (!closed && audioRouting.available) {
+            if (channel == AudioChannel.PHONE) audioRouting.prepareCallAudio(report)
+            else audioRouting.selectMediaSource(report)
+        }
     }
 
     /** Retry only on an externally confirmed source return; never selects a native source. */

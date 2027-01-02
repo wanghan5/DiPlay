@@ -146,14 +146,16 @@ class AudioFocusAutoYieldTest {
     }
 
     @Config(sdk = [25])
-    @Test fun speechPreservesSourceOnAcquireAndAfterPacketGapWhileMediaAndCallSelectIt() {
-        var selections = 0
+    @Test fun speechPreservesSourceOnAcquireAndAfterPacketGapWhileMediaSelectsAndCallPreparesSource() {
+        var mediaSelections = 0
+        var callPreparations = 0
         val routing = object : AudioRouteController by DefaultAudioRouteController {
             override val available = true
             override fun focusStream(attributes: AudioAttributes): Int? =
                 attributes.contentType.takeIf { it in 400..401 }
             override fun independentSpeechFocus(attributes: AudioAttributes) = focusStream(attributes) == 400
-            override fun selectMediaSource(report: (String) -> Unit) { selections++ }
+            override fun selectMediaSource(report: (String) -> Unit) { mediaSelections++ }
+            override fun prepareCallAudio(report: (String) -> Unit) { callPreparations++ }
         }
         val coordinator = AudioFocusCoordinator(context, false, audioRouting = routing).also(coordinators::add)
         val speech = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).build()
@@ -165,17 +167,18 @@ class AudioFocusAutoYieldTest {
             coordinator.acquire(output, channel, speech)
             assertEquals(400, shadowOf(manager).lastAudioFocusRequest.streamType)
             coordinator.ensureVehicleSource(channel)
-            assertEquals(0, selections)
+            assertEquals(0, mediaSelections)
+            assertEquals(0, callPreparations)
             coordinator.release(output)
         }
         coordinator.acquire(track(), AudioChannel.MEDIA, media)
-        assertEquals(1, selections)
+        assertEquals(1, mediaSelections)
         coordinator.ensureVehicleSource(AudioChannel.MEDIA)
-        assertEquals(2, selections)
+        assertEquals(2, mediaSelections)
         coordinator.acquire(track(), AudioChannel.PHONE, speech)
-        assertEquals(3, selections)
+        assertEquals(1, callPreparations)
         coordinator.ensureVehicleSource(AudioChannel.PHONE)
-        assertEquals(4, selections)
+        assertEquals(2, callPreparations)
     }
 
     @Test fun newMediaTrackInheritsLossWhilePhoneTrackRemainsAudible() {
@@ -193,7 +196,7 @@ class AudioFocusAutoYieldTest {
     }
 
     @Config(sdk = [25])
-    @Test fun vehicleCallTakesMixFocusAndKeepsMediaMutedUntilItEnds() {
+    @Test fun vehicleCallTakesTransientFocusAndKeepsMediaMutedUntilItEnds() {
         val routing = object : AudioRouteController by DefaultAudioRouteController {
             override fun focusStream(attributes: AudioAttributes): Int? = attributes.contentType.takeIf { it in 400..401 }
             override fun independentSpeechFocus(attributes: AudioAttributes) = focusStream(attributes) == 400
@@ -207,7 +210,7 @@ class AudioFocusAutoYieldTest {
         coordinator.acquire(media, AudioChannel.MEDIA, mediaAttributes)
         coordinator.acquire(phone, AudioChannel.PHONE, callAttributes)
         val callRequest = shadowOf(manager).lastAudioFocusRequest
-        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, callRequest.durationHint)
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, callRequest.durationHint)
         assertEquals(400, callRequest.streamType)
         assertEquals(listOf(0f), volumes(media))
         coordinator.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)

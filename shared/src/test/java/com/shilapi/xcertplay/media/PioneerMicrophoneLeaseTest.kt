@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import com.shilapi.xcertplay.pioneer.PioneerLwipRuntime
 import com.shilapi.xcertplay.pioneer.PioneerWiredSession
+import com.shilapi.xcertplay.vehicle.adapters.pioneer.PioneerMediaSourceGate
 import jp.pioneer.ceam.MediaManager.MediaController
 import org.junit.After
 import org.junit.Assert.*
@@ -118,6 +119,43 @@ class PioneerMicrophoneLeaseTest {
         assertEquals(0, controller.sourceChanges)
         lease.close()
         assertEquals(1, controller.releases)
+    }
+
+    @Test fun micGrantLeavesTheSystemPhoneSourceForMixAudio() {
+        PioneerWiredSession.begin(PioneerWiredSession.Backend.VPN)
+        controller.source = 302
+        val lease = checkNotNull(acquire())
+        assertEquals(300, controller.source)
+        assertEquals(1, controller.sourceChanges)
+        assertEquals("test.diplay", controller.token)
+        lease.close()
+        assertEquals(1, controller.releases)
+    }
+
+    @Test fun mediaSelectionSelectsTheFrontMediaSourceEvenWhenPreservingOtherSources() {
+        PioneerWiredSession.begin(PioneerWiredSession.Backend.VPN)
+        controller.source = 205
+        PioneerMediaSourceGate.withSelectedSource(
+            controller, {}, operation = PioneerMediaSourceGate.SourceOperation.MEDIA,
+        ) { }
+        assertEquals(300, controller.source)
+        assertEquals(1, controller.sourceChanges)
+    }
+
+    @Test fun callPreparationLeavesTheSystemPhoneSourceButKeepsOtherSources() {
+        PioneerWiredSession.begin(PioneerWiredSession.Backend.VPN)
+        controller.source = 302
+        PioneerMediaSourceGate.withSelectedSource(
+            controller, {}, operation = PioneerMediaSourceGate.SourceOperation.CALL,
+        ) { }
+        assertEquals(300, controller.source)
+        assertEquals(1, controller.sourceChanges)
+        controller.source = 205
+        PioneerMediaSourceGate.withSelectedSource(
+            controller, {}, operation = PioneerMediaSourceGate.SourceOperation.CALL,
+        ) { }
+        assertEquals(205, controller.source)
+        assertEquals(1, controller.sourceChanges)
     }
 
     @Test fun failedAppRecordingStartupReleasesItsMicrophoneLease() {
