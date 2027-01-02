@@ -2,6 +2,8 @@ package com.shilapi.xcertplay
 
 import android.content.Context
 import android.os.SystemClock
+import com.shilapi.xcertplay.media.AudioChannel
+import com.shilapi.xcertplay.vehicle.runtime.VehicleAudioRouting
 import com.shilapi.xcertplay.orchestration.CarPlayController
 import com.shilapi.xcertplay.pioneer.PioneerDebugRuntime
 import com.shilapi.xcertplay.pioneer.PioneerWiredSession
@@ -129,7 +131,8 @@ internal class PioneerMediaSourceRecovery private constructor(
 
     companion object {
         fun create(context: Context, controller: CarPlayController): PioneerMediaSourceRecovery? =
-            if (PioneerUsbPolicy.matchesDevice() && com.shilapi.xcertplay.vehicle.runtime.VehicleAudioRouting.available)
+            // Only the FRONT route should react to a return to source 300.
+            if (PioneerUsbPolicy.matchesDevice() && VehicleAudioRouting.selected.streamType(AudioChannel.MEDIA) == 401)
                 PioneerMediaSourceRecovery(context, controller) else null
     }
 }

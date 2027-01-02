@@ -67,7 +67,6 @@
   <string name="connection_config_invalid">接続設定が無効です。設定 → 接続 でホットスポットの設定を確認してください。</string>
   <string name="airplay_session_timeout">CarPlay セッションの確立がタイムアウトしました</string>
   <string name="airplay_first_frame_timeout">CarPlay 画面が時間内に開始されませんでした</string>
-  <string name="settings_update_flavor_note">この更新は DiPlay カムリAナビ適合版向けです。DiPlay オリジナル版の更新ではありません。</string>
   <string name="update_channel_unavailable">このチャンネルで利用できるリリースはありません。</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">了解しました</string>
@@ -76,7 +75,6 @@
 
   <string name="update_available_connection">新しいバージョン %1$s が利用できます</string>
   <string name="update_available_connection_action">タップして「アプリ情報」から更新</string>
-  <string name="home_title">DiPlay カムリ Aナビ対応版</string>
   <string name="settings_update_client_id">クライアント ID: %1$s</string>
   <string name="settings_update_client_id_unavailable">クライアント ID を利用できません</string>
   <string name="settings_pioneer_wireless_hotspot">車載5 GHzアクセスポイント（実験的機能）</string>

@@ -1,0 +1,20 @@
+<resources>
+    <!-- Index 0 selects automatic routing. Indices 1–10 are Android legacy stream IDs. -->
+    <string-array name="settings_audio_stream_names">
+        <item>Automatique</item>
+        <item>Système</item>
+        <item>Sonnerie</item>
+        <item>Multimédia</item>
+        <item>Alarme</item>
+        <item>Notifications</item>
+        <item>Appels Bluetooth</item>
+        <item>Sons système imposés</item>
+        <item>Tonalités du clavier</item>
+        <item>Synthèse vocale</item>
+        <item>Accessibilité</item>
+    </string-array>
+    <string name="settings_audio_vendor_stream">Extension autoradio</string>
+    <string name="settings_audio_speaker">Haut-parleur</string>
+    <string name="settings_audio_wired">Casque filaire</string>
+    <string name="settings_audio_preview_output">%1$s → %2$s</string>
+</resources>

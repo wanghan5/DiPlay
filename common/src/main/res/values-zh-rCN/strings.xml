@@ -895,7 +895,6 @@
     <string name="settings_interface_size">界面大小</string>
     <string name="settings_interface_size_auto">自动</string>
     <string name="settings_interface_size_hint">DiPlay 自身界面中文字和控件的大小。自动模式会在大尺寸低密度屏幕上放大它们。不影响 CarPlay。</string>
-    <string name="settings_update_flavor_note">这里的更新用于 DiPlay 凯美瑞A导航适配版，不是更新 DiPlay 原版。</string>
     <string name="update_channel_unavailable">当前渠道暂无可用版本。</string>
     <string name="update_check">检查更新</string>
     <string name="update_checking">正在检查…</string>
@@ -1128,5 +1127,4 @@
     <string name="connection_help_bluetooth_not_connected">请先在车机原厂蓝牙设置中连接已选 iPhone，再重试无线 CarPlay。</string>
     <string name="diagnostic_same_wifi_required">重要：手机和车机必须连接同一个 Wi-Fi！使用车机热点时，请先让手机连接车机热点，再扫码下载。</string>
 
-    <string name="home_title">DiPlay凯美瑞A导航适配版</string>
 </resources>

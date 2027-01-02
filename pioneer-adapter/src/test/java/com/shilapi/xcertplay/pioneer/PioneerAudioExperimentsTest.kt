@@ -32,7 +32,9 @@ class PioneerAudioExperimentsTest {
         assertEquals("APP", PioneerAudioExperiments.current().micIdentity)
         assertTrue(PioneerAudioExperiments.current().ownershipRecovery)
         assertEquals(400, PioneerAudioExperiments.current().callStream)
-        assertEquals("COMMUNICATION", PioneerAudioExperiments.current().callMode)
+        assertEquals("KEEP", PioneerAudioExperiments.current().callMode)
+        assertEquals("MIX", PioneerAudioExperiments.current().callFocus)
+        assertEquals("PRESERVE_CURRENT", PioneerAudioExperiments.current().callSourcePolicy)
         assertEquals(10, PioneerAudioExperiments.current().oversizePcmPacketMs)
     }
     @Test fun invalidOrConflictingFieldsNeverPartiallyApply() {

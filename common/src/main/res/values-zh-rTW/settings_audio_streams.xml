@@ -1,0 +1,20 @@
+<resources>
+    <!-- Index 0 selects automatic routing. Indices 1–10 are Android legacy stream IDs. -->
+    <string-array name="settings_audio_stream_names">
+        <item>自動</item>
+        <item>系統提示音</item>
+        <item>來電鈴聲</item>
+        <item>媒體音樂</item>
+        <item>鬧鐘</item>
+        <item>通知</item>
+        <item>藍牙通話</item>
+        <item>強制系統音</item>
+        <item>撥號按鍵音</item>
+        <item>語音合成</item>
+        <item>無障礙音訊</item>
+    </string-array>
+    <string name="settings_audio_vendor_stream">車機擴充</string>
+    <string name="settings_audio_speaker">揚聲器</string>
+    <string name="settings_audio_wired">有線耳機</string>
+    <string name="settings_audio_preview_output">%1$s → %2$s</string>
+</resources>

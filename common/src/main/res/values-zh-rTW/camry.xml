@@ -67,7 +67,6 @@
   <string name="connection_config_invalid">連線設定無效，請在 設定 → 連線 中檢查熱點設定。</string>
   <string name="airplay_session_timeout">建立 CarPlay 工作階段逾時</string>
   <string name="airplay_first_frame_timeout">等待 CarPlay 畫面逾時</string>
-  <string name="settings_update_flavor_note">這裡的更新用於 DiPlay 凱美瑞A導航適配版，不是更新 DiPlay 原版。</string>
   <string name="update_channel_unavailable">目前渠道暫無可用版本。</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">我已知曉</string>
@@ -76,7 +75,6 @@
 
   <string name="update_available_connection">發現新版本 %1$s</string>
   <string name="update_available_connection_action">點擊前往「關於」頁升級</string>
-  <string name="home_title">DiPlay 凱美瑞 A 導航適配版</string>
   <string name="settings_update_client_id">用戶端 ID：%1$s</string>
   <string name="settings_update_client_id_unavailable">用戶端 ID 無法使用</string>
   <string name="settings_pioneer_wireless_hotspot">車機5 GHz熱點（實驗性）</string>

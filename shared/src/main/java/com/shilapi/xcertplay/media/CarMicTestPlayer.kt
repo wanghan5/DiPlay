@@ -16,8 +16,7 @@ import java.io.RandomAccessFile
 import kotlin.math.min
 
 /**
- * Replays a local test recording through the same media policy as CarPlay media: the Pioneer
- * media source is selected and the legacy 401 media stream/audio focus are used when available.
+ * Replays a local recording with the CarPlay media route unless a test override is supplied.
  */
 object CarMicTestPlayer {
     private val gate = Any()

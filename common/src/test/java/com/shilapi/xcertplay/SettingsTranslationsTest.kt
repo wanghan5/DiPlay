@@ -24,6 +24,25 @@ class SettingsTranslationsTest {
         }
     }
 
+    @Test fun audioStreamNamesFollowAndroidStreamIds() {
+        val folders = res.listFiles { it.name == "values" ||
+            it.name.matches(Regex("values-[a-z]{2}(-r[A-Z]{2})?")) }!!
+        for (folder in folders) {
+            val file = File(folder, "settings_audio_streams.xml")
+            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+            val items = document.getElementsByTagName("item")
+            val names = (0 until items.length).map { items.item(it).textContent.trim() }
+            assertEquals(folder.name, 11, names.size)
+            assertTrue(folder.name, names.all { it.isNotBlank() } && names.distinct() == names)
+            if (folder.name == "values-zh-rCN") {
+                assertEquals("自动", names[0])
+                assertEquals("系统提示音", names[1])
+                assertEquals("来电铃声", names[2])
+                assertEquals("媒体音乐", names[3])
+            }
+        }
+    }
+
     @Test fun everyLocaleNamesAllThirtyOneAmbientColors() {
         val folders = res.listFiles { file -> file.name == "values" ||
             file.name.matches(Regex("values-[a-z]{2}(-r[A-Z]{2})?")) }!!

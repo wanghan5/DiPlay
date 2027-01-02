@@ -79,7 +79,6 @@
   <string name="wpa3">WPA3</string>
   <string name="airplay_session_timeout">انتهت مهلة إعداد جلسة CarPlay</string>
   <string name="airplay_first_frame_timeout">لم تبدأ شاشة CarPlay في الوقت المحدد</string>
-  <string name="settings_update_flavor_note">هذا التحديث مخصص لنسخة DiPlay كامري A مع الملاحة، وليس تحديثًا لإصدار DiPlay الأصلي.</string>
   <string name="update_channel_unavailable">لا يوجد إصدار متاح لهذه القناة.</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">فهمت</string>
@@ -88,7 +87,6 @@
 
   <string name="update_available_connection">يتوفر إصدار جديد %1$s</string>
   <string name="update_available_connection_action">انقر للترقية من صفحة «حول»</string>
-  <string name="home_title">DiPlay凯美瑞A导航适配版</string>
   <string name="settings_update_client_id">معرّف العميل: %1$s</string>
   <string name="settings_update_client_id_unavailable">معرّف العميل غير متاح</string>
   <string name="settings_pioneer_wireless_hotspot">نقطة اتصال السيارة 5 غيغاهرتز (تجريبي)</string>

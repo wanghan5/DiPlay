@@ -24,6 +24,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.MediaFormat
@@ -1042,7 +1043,7 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         }, LinearLayout.LayoutParams(logoSize, logoSize))
         addView(column().apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(label(getString(if (page == "home") R.string.home_title else R.string.diplay), if (compact) 20 else 26, TEXT, true,
+            addView(label(getString(R.string.diplay), if (compact) 20 else 26, TEXT, true,
                 centreGlyphs = androidx.core.os.ConfigurationCompat.getLocales(resources.configuration)[0]!!.language != "zh").apply {
                 setPadding(if (compact) dp(8) else dp(12), 0, 0, 0)
             })
@@ -3348,9 +3349,6 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             else -> updateStage
         }
         val container = column().apply { setPadding(0, dp(12), 0, 0) }
-        container.addView(label(getString(R.string.settings_update_flavor_note), 14, MUTED).apply {
-            setPadding(0, 0, 0, dp(8))
-        })
         container.addView(label(getString(R.string.update_installed_version, version()), 15, TEXT))
         if (release != null) {
             container.addView(label(getString(R.string.update_latest_version, release.tagName), 15, TEXT))
@@ -4861,11 +4859,19 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
     }
 
     private fun showChannelDialog(title: String, current: Int, navigation: Boolean, onApply: (Int) -> Unit) {
-        val preview = AudioChannelPreview { channel ->
-            toast(getString(R.string.contrib_audio_home_channel_preview_unavailable, channel))
+        var feedback: Toast? = null
+        fun report(message: String) {
+            feedback?.cancel()
+            feedback = Toast.makeText(this, message, Toast.LENGTH_SHORT).also { it.show() }
         }
+        val preview = AudioChannelPreview(
+            onUnavailable = { report(getString(R.string.contrib_audio_home_channel_preview_unavailable, it)) },
+            onOutput = { channel, device ->
+                report(getString(R.string.settings_audio_preview_output, channelLabel(channel), outputLabel(device)))
+            },
+        )
         val channels = AirPlayPersistence.AUDIO_CHANNELS
-        val labels = channels.map(Int::toString).toTypedArray()
+        val labels = channels.map(::channelLabel).toTypedArray()
         var selection = current.coerceIn(channels.first, channels.last)
         appDialogBuilder().setTitle(title)
             .setSingleChoiceItems(labels, selection) { _, which ->
@@ -4876,7 +4882,10 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
                 onApply(selection)
             }
             .setNegativeButton(getString(R.string.cancel), null)
-            .setOnDismissListener { preview.close() }
+            .setOnDismissListener {
+                preview.close()
+                feedback?.cancel()
+            }
             .show()
     }
 
@@ -4894,7 +4903,27 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
         if (CarPlayBackgroundSession.hasSession()) connect(AirPlayPersistence.loadWirelessEnabled(this))
     }
 
-    private fun channelLabel(value: Int): String = value.toString()
+    private val extensionStreamNames by lazy {
+        publicAudioStreamNames(android.media.AudioManager::class.java)
+    }
+
+    private fun channelLabel(value: Int): String {
+        val name = resources.getStringArray(R.array.settings_audio_stream_names).getOrNull(value)
+            ?: extensionStreamNames[value]
+            ?: getString(R.string.settings_audio_vendor_stream)
+        return "$name ($value)"
+    }
+
+    private fun outputLabel(device: AudioDeviceInfo): String = when (device.type) {
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> getString(R.string.settings_audio_speaker)
+        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES ->
+            getString(R.string.settings_audio_wired)
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth"
+        AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY, AudioDeviceInfo.TYPE_USB_HEADSET -> "USB"
+        AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_HDMI_EARC -> "HDMI"
+        else -> device.productName.toString()
+    }
 
     private fun storedSsid() = AirPlayPersistence.loadManualHotspotSsid(this)
     private fun storedInterface() = AirPlayPersistence.loadManualHotspotInterface(this)

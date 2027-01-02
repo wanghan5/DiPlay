@@ -1,0 +1,20 @@
+<resources>
+    <!-- Index 0 selects automatic routing. Indices 1–10 are Android legacy stream IDs. -->
+    <string-array name="settings_audio_stream_names">
+        <item>Otomatik</item>
+        <item>Sistem</item>
+        <item>Zil sesi</item>
+        <item>Medya</item>
+        <item>Alarm</item>
+        <item>Bildirimler</item>
+        <item>Bluetooth aramaları</item>
+        <item>Zorunlu sistem sesleri</item>
+        <item>Tuş sesleri</item>
+        <item>Metin okuma</item>
+        <item>Erişilebilirlik</item>
+    </string-array>
+    <string name="settings_audio_vendor_stream">Araç ünitesi uzantısı</string>
+    <string name="settings_audio_speaker">Hoparlör</string>
+    <string name="settings_audio_wired">Kablolu kulaklık</string>
+    <string name="settings_audio_preview_output">%1$s → %2$s</string>
+</resources>

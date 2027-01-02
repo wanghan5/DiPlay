@@ -95,6 +95,23 @@ class AudioFocusAutoYieldTest {
     }
 
     @Config(sdk = [25])
+    @Test fun mixedMediaRetainsMusicFocusAndReleasesItOnPause() {
+        val routing = object : AudioRouteController by DefaultAudioRouteController {
+            override val available = true
+            override fun focusStream(attributes: AudioAttributes) = 400
+            override fun independentSpeechFocus(attributes: AudioAttributes) = true
+        }
+        val coordinator = AudioFocusCoordinator(context, false, audioRouting = routing).also(coordinators::add)
+        val music = track()
+        coordinator.acquire(music, AudioChannel.MEDIA, attributes)
+        val focus = shadowOf(manager).lastAudioFocusRequest
+        assertEquals(400, focus.streamType)
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN, focus.durationHint)
+        coordinator.release(music)
+        assertSame(focus.listener, shadowOf(manager).lastAbandonedAudioFocusListener)
+    }
+
+    @Config(sdk = [25])
     @Test fun pausedVehicleMediaRetainsFocusAcrossGuidanceWithoutSelectingOrReacquiringSource() {
         var selections = 0
         val routing = object : AudioRouteController by DefaultAudioRouteController {
@@ -176,7 +193,7 @@ class AudioFocusAutoYieldTest {
     }
 
     @Config(sdk = [25])
-    @Test fun vehicleCallTakesTransientFocusAndKeepsMediaMutedUntilItEnds() {
+    @Test fun vehicleCallTakesMixFocusAndKeepsMediaMutedUntilItEnds() {
         val routing = object : AudioRouteController by DefaultAudioRouteController {
             override fun focusStream(attributes: AudioAttributes): Int? = attributes.contentType.takeIf { it in 400..401 }
             override fun independentSpeechFocus(attributes: AudioAttributes) = focusStream(attributes) == 400
@@ -190,7 +207,7 @@ class AudioFocusAutoYieldTest {
         coordinator.acquire(media, AudioChannel.MEDIA, mediaAttributes)
         coordinator.acquire(phone, AudioChannel.PHONE, callAttributes)
         val callRequest = shadowOf(manager).lastAudioFocusRequest
-        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT, callRequest.durationHint)
+        assertEquals(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK, callRequest.durationHint)
         assertEquals(400, callRequest.streamType)
         assertEquals(listOf(0f), volumes(media))
         coordinator.listener.onAudioFocusChange(AudioManager.AUDIOFOCUS_GAIN)

@@ -67,7 +67,6 @@
   <string name="connection_config_invalid">Connection settings are invalid. Open Settings → Connection to check the hotspot configuration.</string>
   <string name="airplay_session_timeout">CarPlay session setup timed out</string>
   <string name="airplay_first_frame_timeout">The CarPlay display did not start in time</string>
-  <string name="settings_update_flavor_note">This update is for the DiPlay Camry A navigation adaptation, not an update for the original DiPlay.</string>
   <string name="update_channel_unavailable">No release is available for this channel.</string>
   <string name="update_security_blocked">The DiPlay you installed has a signing certificate that differs from the official build. Updates are paused; reinstall from %1$s.</string>
   <string name="update_security_ack">Got it</string>
@@ -76,7 +75,6 @@
 
   <string name="update_available_connection">New version %1$s is available</string>
   <string name="update_available_connection_action">Tap to upgrade in About</string>
-  <string name="home_title">DiPlay凯美瑞A导航适配版</string>
   <string name="settings_update_client_id">Client ID: %1$s</string>
   <string name="settings_update_client_id_unavailable">Client ID unavailable</string>
   <string name="settings_pioneer_wireless_hotspot">Vehicle 5 GHz hotspot (expérimental)</string>

@@ -5,11 +5,14 @@ internal object PioneerMediaSourceGate {
     private val lock = Any()
     fun <T> withSelectedSource(controller: Any, report: (String) -> Unit, beforeSelection: (() -> Unit)? = null, action: () -> T): T = synchronized(lock) {
         beforeSelection?.invoke()
+        // Normal MIX playback never switches sources, including when Siri reclaims the mic.
+        val settings = com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.current()
+        if (settings.callSourcePolicy == "PRESERVE_CURRENT") return@synchronized action()
         val type = controller.javaClass
         fun source() = type.getMethod("getCurSource", Int::class.javaPrimitiveType).invoke(controller, 1) as Int
         val current = source()
         runCatching { report("Audio: Pioneer source check current=$current requiresMedia=${current != 300}") }
-        val preservePhone = current == 302 && com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.current().callSourcePolicy == "PRESERVE_PHONE"
+        val preservePhone = current == 302 && settings.callSourcePolicy == "PRESERVE_PHONE"
         if (preservePhone) runCatching { report("Audio: preserving Pioneer phone source=302 during microphone/focus operation") }
         if (current != 300 && !preservePhone) {
             val result = type.getMethod("change2Source", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
@@ -17,7 +20,7 @@ internal object PioneerMediaSourceGate {
             runCatching { report("Audio: Pioneer media source previous=$current requested=300 result=$result") }
             // CEAM source callbacks reset RecordToken asynchronously. Finish this transition
             // before asking for the microphone, matching the measured recording-test gate.
-            Thread.sleep(com.shilapi.xcertplay.pioneer.PioneerAudioExperiments.current().sourceDelayMs.toLong())
+            Thread.sleep(settings.sourceDelayMs.toLong())
             val actual = source()
             runCatching { report("Audio: Pioneer source verified previous=$current requested=300 actual=$actual elapsedMs=${android.os.SystemClock.elapsedRealtime()}") }
             check(actual == 300) { "Pioneer media source transition did not complete" }
