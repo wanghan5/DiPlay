@@ -24,6 +24,8 @@ internal object DiPlayVehicleIntegration {
         val runtime: VehicleMediaRuntime?,
         val voiceKey: CamryVoiceKey,
         val trackKeys: CamryTrackKeys,
+        val wheelControls: CamryWheelControlKeys,
+        val keyEnabled: (Int) -> Boolean,
         val wheel: PioneerWheelInput?,
         private val recovery: com.shilapi.xcertplay.PioneerMediaSourceRecovery?,
     ) : java.io.Closeable {
@@ -37,12 +39,16 @@ internal object DiPlayVehicleIntegration {
     @Volatile private var binding: Binding? = null
     fun trackKey(event: KeyEvent, index: Int): Boolean {
         val current = binding ?: return false
+        if (!current.keyEnabled(event.keyCode)) return false
         val wheel = current.wheel ?: return false
         return current.trackKeys.onKey(event, index, directReady = wheel.ready)
     }
 
-    fun voiceKey(event: KeyEvent, assigned: Boolean): Boolean? =
-        binding?.voiceKey?.onAndroid(event, assigned)
+    fun voiceKey(event: KeyEvent, assigned: Boolean): Boolean? {
+        val current = binding ?: return null
+        if (!current.keyEnabled(event.keyCode)) return false
+        return current.voiceKey.onAndroid(event, assigned)
+    }
 
     @Synchronized
     fun attach(context: Context, next: CarPlayController) {
@@ -91,6 +97,17 @@ internal object DiPlayVehicleIntegration {
             calling = { inCall(app) || hasPhoneAudio() },
             send = { command -> next.sendWheelButton(command.index, command.source.id, command.session) },
         )
+        val wheelControls = CamryWheelControlKeys(
+            session = next::activeSessionIdentity,
+            sendMedia = { index, owner ->
+                next.sendWheelButton(index, com.shilapi.xcertplay.vehicle.api.VehicleMediaInput.Source.KEY_MANAGER.id, owner)
+            },
+            answerCall = { next.answerCall() },
+            endCall = { next.endCall() },
+        )
+        val keyEnabled: (Int) -> Boolean = { code ->
+            !CamryAdaptation.enabled() || com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.enabled(app, code)
+        }
         val wheel = if (CamryAdaptation.enabled()) PioneerWheelInput(
             onKey = { input ->
                 next.activeSessionIdentity() === input.session && when (input.button) {
@@ -99,11 +116,16 @@ internal object DiPlayVehicleIntegration {
                         trackKeys.onKey(input.event, CarPlayMediaButton.NEXT, input.registration)
                     PioneerWheelInput.Button.PREVIOUS ->
                         trackKeys.onKey(input.event, CarPlayMediaButton.PREVIOUS, input.registration)
+                    PioneerWheelInput.Button.PLAY_PAUSE ->
+                        wheelControls.onPlayPause(input.event, input.registration)
+                    PioneerWheelInput.Button.PHONE ->
+                        wheelControls.onPhone(input.event, input.registration)
                 }
             },
             report = { message -> Log.i("DiPlay-Vehicle", message) },
+            keyEnabled = keyEnabled,
         ) else null
-        binding = Binding(next, extension, voiceKey, trackKeys, wheel, recovery)
+        binding = Binding(next, extension, voiceKey, trackKeys, wheelControls, keyEnabled, wheel, recovery)
         if (extension != null || wheel != null) {
             next.vehicleSessionListener = { token, active ->
                 wheel?.sessionChanged(token, active)

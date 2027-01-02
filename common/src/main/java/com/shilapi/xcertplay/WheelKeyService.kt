@@ -211,6 +211,10 @@ class WheelKeyService : AccessibilityService() {
 
     private fun handleKey(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
+        if (com.shilapi.xcertplay.pioneer.CamryAdaptation.enabled() &&
+            !com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.enabled(this, event.keyCode)) {
+            return false
+        }
         val down = event.action == KeyEvent.ACTION_DOWN
         val physicalKey = PhysicalWheelKey(event.deviceId, event.keyCode, event.scanCode)
         if (keys.hasConsumedPress(physicalKey)) {

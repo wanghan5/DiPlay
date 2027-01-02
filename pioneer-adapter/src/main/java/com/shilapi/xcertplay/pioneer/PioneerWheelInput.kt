@@ -13,13 +13,21 @@ class PioneerWheelInput internal constructor(
     private val report: (String) -> Unit,
     private val client: PioneerKeyManager,
     private val worker: ScheduledThreadPoolExecutor,
+    private val keyEnabled: (Int) -> Boolean = { true },
 ) : Closeable {
-    constructor(onKey: (Input) -> Boolean, report: (String) -> Unit) : this(
+    constructor(
+        onKey: (Input) -> Boolean,
+        report: (String) -> Unit,
+        keyEnabled: (Int) -> Boolean = { true },
+    ) : this(
         onKey, report, PioneerKeyManager(),
         ScheduledThreadPoolExecutor(1) { task -> Thread(task, "pioneer-wheel").apply { isDaemon = true } },
+        keyEnabled,
     )
 
-    enum class Button(val code: Int) { NEXT(554), PREVIOUS(555), VOICE(570) }
+    enum class Button(val code: Int) {
+        NEXT(554), PREVIOUS(555), PLAY_PAUSE(567), PHONE(561), VOICE(570),
+    }
 
     class Input internal constructor(
         val session: Any, val registration: Any, val button: Button, val event: KeyEvent,
@@ -80,6 +88,7 @@ class PioneerWheelInput internal constructor(
         if (event.action != KeyEvent.ACTION_DOWN && event.action != KeyEvent.ACTION_UP) return false
         val button = Button.entries.firstOrNull { it.code == event.keyCode } ?: return false
         return try {
+            if (!keyEnabled(event.keyCode)) return false
             onKey(Input(attempt.session, attempt.identity, button, event))
         } catch (failure: Exception) {
             report("Vehicle: wheel callback failed ${failure.javaClass.simpleName}")

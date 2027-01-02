@@ -1035,6 +1035,7 @@ open class CarPlayHostActivity : ComponentActivity() {
             forwarded = true
             return
         }
+        com.shilapi.xcertplay.hud.ToyotaMeterSong.init(applicationContext)
         val bluetoothState = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(bluetoothOnReceiver, bluetoothState, Context.RECEIVER_NOT_EXPORTED)
@@ -2158,6 +2159,10 @@ open class CarPlayHostActivity : ComponentActivity() {
             inCall = inCall(this),
         )
         if (downOrUp && mediaPress != null) {
+            if (com.shilapi.xcertplay.pioneer.CamryAdaptation.enabled() &&
+                !com.shilapi.xcertplay.pioneer.PioneerSteeringWheelSettings.enabled(this, event.keyCode)) {
+                return super.dispatchKeyEvent(event)
+            }
             if (com.shilapi.xcertplay.vehicle.DiPlayVehicleIntegration.trackKey(event, mediaPress)) return true
             // A media button is a tap, and BYD sends each tap as an instant down/up pair: send once,
             // on the press. The release is swallowed rather than passed on, or BYD's own player would
@@ -3545,8 +3550,16 @@ open class CarPlayHostActivity : ComponentActivity() {
         )
 
         if (camryHost) {
-            pageFor("camry").addView(
+            val camry = pageFor("camry")
+            camry.addView(
                 com.shilapi.xcertplay.settings.CamryHudSettingsSection.create(this, overlayPalette, overlay = true),
+            )
+            camry.addView(
+                com.shilapi.xcertplay.settings.CamryMeterSettingsSection.create(this, overlayPalette, overlay = true),
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(24) },
             )
         }
 

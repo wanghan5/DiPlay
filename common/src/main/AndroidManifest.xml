@@ -39,6 +39,12 @@
         </intent>
     </queries>
     <application>
+        <service android:name="com.shilapi.xcertplay.PioneerCardStartupService"
+            android:exported="true" android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="jp.pioneer.ceam.test" />
+            </intent-filter>
+        </service>
         <provider
             android:name="com.shilapi.xcertplay.CrashRecordInstaller"
             android:authorities="${applicationId}.crash-record"
