@@ -915,6 +915,8 @@ class AdaptiveSettingsUiTest {
         assertFalse(advanced.any { it.startsWith(text(R.string.settings_usb_charging)) })
         assertTrue(audio.any { it.startsWith(text(R.string.settings_navigation_attenuation)) })
         assertFalse(advanced.any { it.startsWith(text(R.string.settings_navigation_attenuation)) })
+        assertTrue(audio.any { it.startsWith(text(R.string.settings_carplay_volume)) })
+        assertFalse(advanced.any { it.startsWith(text(R.string.settings_carplay_volume)) })
         assertTrue(audio.any { it.startsWith(text(R.string.settings_call_attenuation)) })
         assertFalse(advanced.any { it.startsWith(text(R.string.settings_call_attenuation)) })
         assertTrue(audio.any { it.startsWith(text(R.string.settings_music_buffer_wireless)) })
@@ -999,6 +1001,39 @@ class AdaptiveSettingsUiTest {
         }
     }
 
+    @Test fun carPlayVolumeSliderSavesAndUpdatesActiveAudioWithoutReconnect() {
+        val screen = openSettings()
+        val session = mock(CarPlayController::class.java)
+        val sink = mock(AndroidMediaSink::class.java)
+        var disconnects = 0
+        CarPlayBackgroundSession.store(session, sink, 800, 480, Any(),
+            CarPlaySessionDisplay(800, 480, Surface.ROTATION_0, false, false, 800, 480)) { disconnects++ }
+        CarPlayBackgroundSession.active = true
+        try {
+            PendingReconnect.clear()
+            ReflectionHelpers.setField(screen, "settingsCategory", SettingsCategory.AUDIO)
+            ReflectionHelpers.callInstanceMethod<Unit>(screen, "render")
+            val slider = descendants(screen.window.decorView).filterIsInstance<SeekBar>()
+                .single { it.contentDescription?.startsWith(screen.getString(R.string.settings_carplay_volume)) == true }
+            assertEquals(100, slider.max)
+            assertEquals(100, slider.progress)
+            val listener = SeekBar::class.java.getDeclaredField("mOnSeekBarChangeListener")
+                .apply { isAccessible = true }.get(slider) as SeekBar.OnSeekBarChangeListener
+            slider.progress = 35
+            listener.onProgressChanged(slider, 35, true)
+            assertEquals(35, AirPlayPersistence.loadCarPlayVolumePercent(context))
+            verify(sink).setCarPlayVolumePercent(35)
+            assertEquals(0, AirPlayPersistence.loadNavigationAudioAttenuationDb(context))
+            assertEquals(0, AirPlayPersistence.loadCallAudioAttenuationDb(context))
+            assertFalse(PendingReconnect.isPending(session))
+            assertEquals(0, disconnects)
+            assertSame(session, CarPlayBackgroundSession.snapshot()?.controller)
+        } finally {
+            CarPlayBackgroundSession.clear()
+            PendingReconnect.clear()
+        }
+    }
+
     @Test fun callVoiceLevelSliderDefaultsToZeroSavesAndUpdatesActiveCallsWithoutReconnect() {
         val screen = openSettings()
         val session = mock(CarPlayController::class.java)
@@ -1041,6 +1076,15 @@ class AdaptiveSettingsUiTest {
     @Test @Config(sdk = [29], qualifiers = "ar-ldrtl-w320dp-h600dp")
     fun navigationSliderScreenshotCompactArabicRtlLargeFont() = captureNavigationSlider("compact-ar-rtl", 1.3f)
 
+    @Test @Config(sdk = [29], qualifiers = "ja-w320dp-h600dp")
+    fun carPlayVolumeSliderScreenshotCompactJapaneseLargeFont() = captureCarPlayVolumeSlider("compact-ja", 1.3f)
+
+    @Test @Config(sdk = [29], qualifiers = "en-w1000dp-h700dp")
+    fun carPlayVolumeSliderScreenshotExpandedLargeFont() = captureCarPlayVolumeSlider("expanded-en", 1.3f)
+
+    @Test @Config(sdk = [29], qualifiers = "ar-ldrtl-w320dp-h600dp")
+    fun carPlayVolumeSliderScreenshotCompactArabicRtlLargeFont() = captureCarPlayVolumeSlider("compact-ar-rtl", 1.3f)
+
     private fun captureNavigationSlider(name: String, fontScale: Float) {
         RuntimeEnvironment.setFontScale(fontScale)
         val screen = openSettings()
@@ -1059,6 +1103,33 @@ class AdaptiveSettingsUiTest {
         try {
             root.draw(Canvas(bitmap))
             val output = Paths.get("build/reports/navigation-audio-ui/$name.png")
+            Files.createDirectories(output.parent)
+            Files.newOutputStream(output).use { stream ->
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    private fun captureCarPlayVolumeSlider(name: String, fontScale: Float) {
+        RuntimeEnvironment.setFontScale(fontScale)
+        val screen = openSettings()
+        ReflectionHelpers.setField(screen, "settingsCategory", SettingsCategory.AUDIO)
+        ReflectionHelpers.callInstanceMethod<Unit>(screen, "render")
+        layoutRoot(screen)
+        val slider = descendants(screen.window.decorView).filterIsInstance<SeekBar>()
+            .single { it.contentDescription?.startsWith(screen.getString(R.string.settings_carplay_volume)) == true }
+        slider.requestRectangleOnScreen(Rect(0, 0, slider.width, slider.height), true)
+        layoutRoot(screen)
+        val rectangle = Rect()
+        assertTrue("CarPlay volume slider should be visible", slider.getGlobalVisibleRect(rectangle))
+        assertTrue(rectangle.height() >= slider.height / 2)
+        val root = screen.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        try {
+            root.draw(Canvas(bitmap))
+            val output = Paths.get("build/reports/carplay-volume-ui/$name.png")
             Files.createDirectories(output.parent)
             Files.newOutputStream(output).use { stream ->
                 assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))

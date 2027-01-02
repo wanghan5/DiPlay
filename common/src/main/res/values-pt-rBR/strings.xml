@@ -1056,6 +1056,8 @@
     <string name="settings_mfi_target_description">Escolha USB/CH341 só enquanto um adaptador de autenticação CH341 estiver conectado à central. Sem um, escolha Local offline. Vale na próxima conexão.</string>
     <string name="settings_call_speakerphone">Chamadas no alto-falante</string>
     <string name="settings_call_speakerphone_description">Para um telefone ou tablet Android usado como central: reproduz as chamadas do CarPlay no alto-falante dele em vez do fone e usa o microfone mãos-livres dele. Deixe desligado em uma central de carro. Vale a partir da próxima chamada.</string>
+    <string name="settings_carplay_volume">Volume do CarPlay</string>
+    <string name="settings_carplay_volume_description" formatted="false">Ajusta o ganho da saída de áudio do CarPlay do DiPlay sem alterar o volume do carro. No modo CarPlay, as teclas de volume do carro também ajustam este nível. 0% é mudo e 100% é o nível original. Aplica imediatamente.</string>
     <string name="settings_navigation_attenuation">Volume da orientação de navegação</string>
     <string name="settings_navigation_attenuation_value">%1$d dB</string>
     <string name="settings_navigation_attenuation_description">Reduz a orientação de navegação do CarPlay sem mudar o volume de música ou de chamadas. Vale na hora; o volume de navegação da sua central continua funcionando.</string>

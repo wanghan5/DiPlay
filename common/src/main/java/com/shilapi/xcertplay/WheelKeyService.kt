@@ -335,7 +335,12 @@ class WheelKeyService : AccessibilityService() {
             },
         )
         when (action) {
-            WheelZoomKeys.Action.PASS -> return navigationKey(event)
+            WheelZoomKeys.Action.PASS -> {
+                if (navigationKey(event)) return true
+                // Camry CarPlay has no Android stream volume tied to its 401/400 outputs; the keys
+                // adjust DiPlay's own CarPlay gain instead.
+                return CarPlayVolumeController.handleKey(this, event)
+            }
             WheelZoomKeys.Action.CONSUME -> Unit
             WheelZoomKeys.Action.MODE_ON -> announce(zoomOn = true)
             WheelZoomKeys.Action.MODE_OFF -> announce(zoomOn = false)

@@ -460,6 +460,12 @@ open class CarPlayHostActivity : ComponentActivity() {
     private var pictureBinding: CarPlayPicture.Binding? = null
     private var picturePanel: View? = null
     private var picturePanelGeneration = 0
+    private var carPlayVolumeOverlay: CarPlayVolumeOverlay? = null
+    private val carPlayVolumeListener: (Int) -> Unit = { level ->
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) carPlayVolumeOverlay?.show(level)
+        }
+    }
     private var gestureOverlay: View? = null
     private var settingsMenu: View? = null
     private var settingsMenuCategoryKey = "connection"
@@ -1509,6 +1515,7 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        CarPlayVolumeController.addListener(carPlayVolumeListener)
         WheelKeyServiceReset.cancelPendingRestart()
         WheelKeyService.restoreIfNeeded(this)
         if (pioneerPausedSurface != null) {
@@ -2018,6 +2025,8 @@ open class CarPlayHostActivity : ComponentActivity() {
 
     // Hardware navigation belongs to the iPhone-rendered CarPlay UI, not Android View focus.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // In CarPlay the head unit's volume keys belong to DiPlay's own audio gain.
+        if (CarPlayVolumeController.handleKey(this, event)) return true
         val physicalKey = Triple(event.deviceId, event.keyCode, event.scanCode)
         val downOrUp = event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP
         if (downOrUp && physicalKey in legacySiriPresses) {
@@ -2219,6 +2228,8 @@ open class CarPlayHostActivity : ComponentActivity() {
                 "elapsedMs=${(System.nanoTime() - started) / 1_000_000L}")
         }
         cancelTemporarySystemBars()
+        CarPlayVolumeController.removeListener(carPlayVolumeListener)
+        carPlayVolumeOverlay?.hide()
         hostAppearanceResumed = false
         updateCallPopupGuard()
         AppAppearanceRuntime.clearHost(this)
@@ -2332,6 +2343,8 @@ open class CarPlayHostActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        CarPlayVolumeController.removeListener(carPlayVolumeListener)
+        carPlayVolumeOverlay?.hide()
         // A forwarded screen set nothing up, and must not clear what the open screen registered.
         if (forwarded) {
             super.onDestroy()
@@ -2558,6 +2571,22 @@ open class CarPlayHostActivity : ComponentActivity() {
         }.also { root.addView(it, FrameLayout.LayoutParams(0, 0)) }
         sidePanel = buildSidePanel().also { root.addView(it, FrameLayout.LayoutParams(0, 0)) }
         sidePanelTab = buildSidePanelTab().also { root.addView(it, FrameLayout.LayoutParams(0, 0)) }
+        // Shows on a volume change; the Settings slider and the head-unit volume keys share this value.
+        carPlayVolumeOverlay = CarPlayVolumeOverlay(this, overlayPalette).also { overlay ->
+            val width = minOf(dp(360), (resources.displayMetrics.widthPixels - dp(32)).coerceAtLeast(dp(160)))
+            root.addView(overlay, FrameLayout.LayoutParams(width, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = dp(20)
+            })
+        }
+        root.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+            val overlay = carPlayVolumeOverlay ?: return@addOnLayoutChangeListener
+            val width = minOf(dp(360), ((right - left) - dp(32)).coerceAtLeast(dp(160)))
+            val params = overlay.layoutParams as? FrameLayout.LayoutParams ?: return@addOnLayoutChangeListener
+            if (params.width != width) {
+                params.width = width
+                overlay.layoutParams = params
+            }
+        }
         var preparationHeight = -1
         fun updatePreparationLayout() {
             val height = viewport.height - viewport.paddingTop - viewport.paddingBottom
@@ -3353,6 +3382,7 @@ open class CarPlayHostActivity : ComponentActivity() {
         }
         repaintSidePanel()
         (picturePanel as? CarPlayPicturePanel)?.applyPalette(overlayPalette)
+        carPlayVolumeOverlay?.applyPalette(overlayPalette)
     }
 
     // The card and, once composed, the tiles follow the app theme.
@@ -6109,6 +6139,7 @@ open class CarPlayHostActivity : ComponentActivity() {
                     if (controllerGeneration != restartGeneration || startupRetryStopped) return@runOnUiThread
                     startupRetryBudget.disconnected()
                     activeAirPlaySession = null
+                    carPlayVolumeOverlay?.hide()
                     clusterSurface?.let { sink?.clearSurface(SCREEN_TYPE_ALT, it) }
                     clearIphoneCornerMask()
                     CarPlayBackgroundSession.active = false

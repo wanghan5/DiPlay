@@ -181,6 +181,7 @@ internal class ProjectionFactory(private val context: Context) {
             navigationChannel = AirPlayPersistence.loadNavigationAudioChannel(this),
             navigationAttenuationDb = AirPlayPersistence.loadNavigationAudioAttenuationDb(this),
             callAttenuationDb = AirPlayPersistence.loadCallAudioAttenuationDb(this),
+            carPlayVolumePercent = AirPlayPersistence.loadCarPlayVolumePercent(this),
             context = this,
             navigationStreamType = navigationStreamType,
             onScreenStreamActiveChanged = onScreenStreamActiveChanged,

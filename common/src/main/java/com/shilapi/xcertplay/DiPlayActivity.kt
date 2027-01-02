@@ -2742,6 +2742,23 @@ class DiPlayActivity : ComponentActivity(), AppAppearanceOwner {
             getString(R.string.audio_routing), R.drawable.ic_dp_audio) { card ->
             mediaChannelControl(card)
             navigationChannelControl(card)
+            val carPlayVolumeTitle = getString(R.string.settings_carplay_volume)
+            val carPlayVolumeSlider = overlaySliderRow(
+                carPlayVolumeTitle,
+                (com.shilapi.xcertplay.media.CarPlayVolume.MIN..
+                    com.shilapi.xcertplay.media.CarPlayVolume.MAX).toList(),
+                CarPlayVolumeController.current(this),
+            ) { percent -> "$percent%" }
+            carPlayVolumeSlider.slider.contentDescription =
+                carPlayVolumeTitle + ": " + CarPlayVolumeController.current(this) + "%"
+            carPlayVolumeSlider.onSave = { percent ->
+                CarPlayVolumeController.setLevel(this, percent)
+                carPlayVolumeSlider.slider.contentDescription = carPlayVolumeTitle + ": $percent%"
+            }
+            card.addView(carPlayVolumeSlider)
+            card.addView(label(getString(R.string.settings_carplay_volume_description), 14, MUTED).apply {
+                setPadding(0, dp(SETTINGS_BLOCK_GAP_DP), 0, 0)
+            })
             val gainSlider = overlaySliderRow(
                 getString(R.string.settings_navigation_attenuation),
                 (com.shilapi.xcertplay.media.NavigationAudioGain.MIN_DB..
