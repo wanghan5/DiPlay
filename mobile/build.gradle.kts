@@ -18,12 +18,12 @@ data class CamryVersion(val name: String, val code: Int) {
         private const val RADIX = 100L
         private const val MAX_ANDROID_CODE = 2_100_000_000L
         private val pattern = Regex(
-            """(0|[1-9]\d*)\.(0|[1-9]\d?)\.(0|[1-9]\d?)-camry-v([1-9]\d?)""",
+            """(0|[1-9]\d*)\.(0|[1-9]\d?)\.(0|[1-9]\d?)-[Cc]amry-v([1-9]\d?)""",
         )
 
         fun parse(name: String): CamryVersion {
             val match = requireNotNull(pattern.matchEntire(name)) {
-                "Expected x.y.z-camry-vN (N from 1 to 99), got $name"
+                "Expected x.y.z-camry-vN or x.y.z-Camry-vN (N from 1 to 99), got $name"
             }
             val (major, minor, patch, revision) = match.destructured
             val upstream = (major.toInt() * RADIX + minor.toInt()) * RADIX + patch.toInt()

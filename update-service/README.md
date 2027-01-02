@@ -233,7 +233,7 @@ The workflow uses the `release` GitHub Environment, so secrets can be scoped the
 
 `versionCode` is the authoritative update value. Every release for an app/channel must have a higher `versionCode` than the currently published manifest; the workflow refuses to publish otherwise.
 
-`version` and `versionName` both use the upstream release and Camry revision, such as `0.2.23-camry-v1`. The same name identifies the APK, release snapshot and Git tag (prefixed with `v`). Use a new sequence for each release. Gradle computes the increasing Android `versionCode` as described in [Camry versioning](../docs/CAMRY.md).
+`version` and `versionName` both use the upstream release and Camry revision, such as `0.2.23-camry-v1` or `0.2.23-Camry-v2`. The exact name, including capitalization, identifies the APK, release snapshot and Git tag (prefixed with `v`). Use a new sequence for each release. Gradle computes the increasing Android `versionCode` as described in [Camry versioning](../docs/CAMRY.md).
 
 Release notes can be edited in the release snapshot and promoted again.
 
