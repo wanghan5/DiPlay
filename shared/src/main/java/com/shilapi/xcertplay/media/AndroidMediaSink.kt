@@ -385,6 +385,8 @@ class AndroidMediaSink(
     private val videoLifecycleGuardEnabled: Boolean = false,
     /** On a decoder thread: the first frame a stream's own decoder shows (never a mirror's), with its output token. */
     onScreenFirstFrame: (Int, Any) -> Unit = { _, _ -> },
+    /** DiPlay's software gain for all CarPlay audio; 100 leaves the decoded PCM untouched. */
+    carPlayVolumePercent: Int = CarPlayVolume.DEFAULT,
 ) : MediaSink {
     // Each downlink publishes its own reference; a mic must match that stream and sample rate.
     private val callEchoReferences = ConcurrentHashMap<AudioStreamId, EchoReference>()
@@ -478,6 +480,13 @@ class AndroidMediaSink(
     fun setCallAttenuationDb(db: Int) {
         callAttenuationDb = NavigationAudioGain.clamp(db)
         audioRenderers.values.forEach { it.setCallAttenuationDb(callAttenuationDb) }
+    }
+    @Volatile private var carPlayVolumePercent = CarPlayVolume.clamp(carPlayVolumePercent)
+
+    /** Apply the CarPlay volume slider or a volume-key step to audio already playing, without reconnecting. */
+    fun setCarPlayVolumePercent(level: Int) {
+        carPlayVolumePercent = CarPlayVolume.clamp(level)
+        audioRenderers.values.forEach { it.setCarPlayVolumePercent(carPlayVolumePercent) }
     }
     private val microphoneUplinks = ConcurrentHashMap<AudioStreamId, MicrophoneUplink>()
     /** Set by [close]; a start still queued then is dropped. */
@@ -1164,11 +1173,13 @@ class AndroidMediaSink(
             it.readMusicVolume = ::readMusicVolume
             it.setNavigationAttenuationDb(navigationAttenuationDb)
             it.setCallAttenuationDb(callAttenuationDb)
+            it.setCarPlayVolumePercent(carPlayVolumePercent)
             if (format.audioType == TELEPHONY_AUDIO_TYPE) it.onRoutedToEarpiece = { moveCallToLoudspeaker(id) }
             audioRenderers[id] = it
             // Cover a Settings change made while this renderer was being prepared.
             it.setNavigationAttenuationDb(navigationAttenuationDb)
             it.setCallAttenuationDb(callAttenuationDb)
+            it.setCarPlayVolumePercent(carPlayVolumePercent)
         }
     }
 
@@ -2312,6 +2323,8 @@ private class AudioRenderer(
     private var appliedNavigationAttenuationDb: Int? = null
     @Volatile private var callAttenuationDb = 0
     private var appliedCallAttenuationDb: Int? = null
+    @Volatile private var carPlayVolumePercent = CarPlayVolume.DEFAULT
+    private var appliedCarPlayVolumePercent: Int? = null
     private var pcm = ByteArray(64 * 1024)
     private var playbackStarted = false
     private var prebufferBytes = 0
@@ -2735,6 +2748,24 @@ private class AudioRenderer(
         NavigationAudioGain.scalePcm16(data, offset, length, callAttenuationDb)
     }
 
+    fun setCarPlayVolumePercent(level: Int) {
+        carPlayVolumePercent = CarPlayVolume.clamp(level)
+    }
+
+    /** Worker-thread only. Reports each CarPlay master-gain change once when it reaches this stream. */
+    private fun applyCarPlayVolume() {
+        val requested = carPlayVolumePercent
+        if (requested == CarPlayVolume.DEFAULT && appliedCarPlayVolumePercent == null) return
+        if (appliedCarPlayVolumePercent == requested) return
+        appliedCarPlayVolumePercent = requested
+        runCatching { report("Audio: CarPlay volume=" + requested + "% applied=true") }
+    }
+
+    /** Applies the DiPlay master gain in the PCM itself, for every CarPlay audio type and output. */
+    private fun attenuateCarPlayVolume(data: ByteArray, offset: Int, length: Int) {
+        CarPlayVolume.scalePcm16(data, offset, length, carPlayVolumePercent)
+    }
+
     private fun audioAttributesFor(
         selection: AudioChannelSelection,
         streamOverride: Int,
@@ -3054,6 +3085,8 @@ private class AudioRenderer(
         attenuateNavigation(data, offset, length)
         applyCallAttenuation()
         attenuateCall(data, offset, length)
+        applyCarPlayVolume()
+        attenuateCarPlayVolume(data, offset, length)
         if (!fadeApplied) {
             applyFadeIn(data, offset, length)
             fadeApplied = true

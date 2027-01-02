@@ -58,6 +58,7 @@ object AirPlayPersistence {
     private const val KEY_NAVIGATION_AUDIO_CHANNEL = "navigation_audio_channel"
     private const val KEY_NAVIGATION_AUDIO_ATTENUATION = "navigation_audio_attenuation_db"
     private const val KEY_CALL_AUDIO_ATTENUATION = "call_audio_attenuation_db"
+    private const val KEY_CARPLAY_VOLUME = "carplay_volume_percent"
     private const val KEY_NAVIGATION_STREAM_TYPE = "navigation_stream_type"
     private const val KEY_WIRELESS_ENABLED = "wireless_enabled"
     private const val KEY_WIRELESS_HOTSPOT_MODE = "wireless_hotspot_mode"
@@ -378,6 +379,18 @@ object AirPlayPersistence {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt(KEY_CALL_AUDIO_ATTENUATION,
                 com.shilapi.xcertplay.media.NavigationAudioGain.clamp(db))
+            .apply()
+    }
+
+    fun loadCarPlayVolumePercent(context: Context): Int =
+        com.shilapi.xcertplay.media.CarPlayVolume.clamp(
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getInt(KEY_CARPLAY_VOLUME, com.shilapi.xcertplay.media.CarPlayVolume.DEFAULT),
+        )
+
+    fun saveCarPlayVolumePercent(context: Context, level: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_CARPLAY_VOLUME, com.shilapi.xcertplay.media.CarPlayVolume.clamp(level))
             .apply()
     }
 

@@ -1078,6 +1078,8 @@
     <string name="settings_mfi_target_description">Choisissez USB/CH341 uniquement si un adaptateur d’authentification CH341 est branché à l’autoradio. Sinon, choisissez Local hors ligne. S’applique à la prochaine connexion.</string>
     <string name="settings_call_speakerphone">Appels sur le haut-parleur</string>
     <string name="settings_call_speakerphone_description">Pour un téléphone ou une tablette Android utilisé comme autoradio : diffuse les appels CarPlay sur son haut-parleur au lieu de l’écouteur et utilise son micro mains libres. Laissez désactivé sur un autoradio de voiture. S’applique dès le prochain appel.</string>
+    <string name="settings_carplay_volume">Volume CarPlay</string>
+    <string name="settings_carplay_volume_description" formatted="false">Règle le gain de la sortie audio CarPlay de DiPlay sans changer le volume du véhicule. En mode CarPlay, les touches de volume du véhicule règlent aussi ce niveau. 0 % coupe le son et 100 % correspond au niveau d’origine. S’applique immédiatement.</string>
     <string name="settings_navigation_attenuation">Volume du guidage de navigation</string>
     <string name="settings_navigation_attenuation_value">%1$d dB</string>
     <string name="settings_navigation_attenuation_description">Baisse le guidage de navigation CarPlay sans modifier le volume de la musique ni des appels. S’applique immédiatement ; le volume de navigation de votre autoradio fonctionne toujours.</string>
