@@ -3,6 +3,8 @@ package com.shilapi.xcertplay.vehicle.adapters.pioneer.wireless
 import android.os.SystemClock
 import com.shilapi.xcertplay.network.WirelessStartupException
 import com.shilapi.xcertplay.network.WirelessStartupFailure
+import com.shilapi.xcertplay.vehicle.adapters.pioneer.wireless.PioneerAdapter.Companion.AUDIO_MASK
+import com.shilapi.xcertplay.vehicle.adapters.pioneer.wireless.PioneerAdapter.Companion.HFP
 import java.io.InterruptedIOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -118,9 +120,6 @@ internal class PioneerBluetoothReadiness(
         private const val OBSERVE_INTERVAL_MILLIS = 500L
         private const val PROFILE_STABLE_MILLIS = 1_500L
         private const val PREFER_BOTH_MILLIS = 3_000L
-        private const val HFP = 1
-        private const val A2DP = 2
-        private const val AUDIO_MASK = HFP or A2DP
 
         fun isReady(adapter: PioneerAdapter, device: PairedDevice): Boolean =
             PioneerBluetoothSnapshot().connectedAddress(device.address) != null &&

@@ -44,7 +44,7 @@ internal class PioneerBluetoothSnapshot(private val log: ((String) -> Unit)? = n
         }
 
         internal fun ready(connected: Boolean, connectedProfiles: Int): Boolean =
-            connected && connectedProfiles and 0x03 != 0
+            connected && connectedProfiles and PioneerAdapter.AUDIO_MASK != 0
     }
 
     private var lastState: String?=null

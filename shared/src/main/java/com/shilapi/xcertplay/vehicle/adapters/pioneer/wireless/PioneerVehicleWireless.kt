@@ -1,6 +1,7 @@
 package com.shilapi.xcertplay.vehicle.adapters.pioneer.wireless
 
 import android.content.Context
+import com.shilapi.xcertplay.pioneer.PioneerUsbPolicy
 import java.io.Closeable
 import java.util.concurrent.atomic.AtomicBoolean
 import com.shilapi.xcertplay.transport.BlockingDuplexByteStream
@@ -39,7 +40,18 @@ object PioneerVehicleWireless {
             if (selectedAddress == null) readiness.invalidate()
             selectedAddress != null
         }, cancelled::get, waiting, log)
-        val selected = readiness.awaitStable(checkNotNull(selectedAddress))
+        val address = checkNotNull(selectedAddress)
+        if (PioneerUsbPolicy.matchesModel()) synchronized(lock) {
+            leases.prepare { readiness.invalidate(); it.close() }
+            if (!cancelled.get()) {
+                try {
+                    PioneerHandsFreeLease.create(context, address, readiness.adapter, log).recover()
+                } catch (error: Exception) {
+                    log("Pioneer HFP recovery deferred: ${error.javaClass.simpleName}")
+                }
+            }
+        }
+        val selected = readiness.awaitStable(address)
         val baseline=PioneerCallbackRepair(context,cancelled,log).audit()
         val active=baseline.ports.filter { it.connected || it.lowerStatus!=0 }
         if(active.isNotEmpty()) {
@@ -83,7 +95,10 @@ object PioneerVehicleWireless {
             }
         val verified = readiness.awaitStable(address)
         val connection = PioneerSerialConnection(context, readiness, cancelled, log, verified)
-        val lease = Connection(connection, requireLocalAddress(readiness.adapter), verified.address, log)
+        val handsFree = if (PioneerUsbPolicy.matchesModel()) PioneerHandsFreeSession(
+            PioneerHandsFreeLease.create(context, verified.address, readiness.adapter, log), cancelled::get, log,
+        ) else null
+        val lease = Connection(connection, requireLocalAddress(readiness.adapter), verified.address, log, handsFree)
         leases.claim(lease)
         try { lease.attach(connection.connect());lease }
         catch(failure: Throwable) {
@@ -92,7 +107,10 @@ object PioneerVehicleWireless {
         }
     }
     class Connection internal constructor(private val serial: PioneerSerialConnection,
-        val bluetoothAddress: String, val phoneAddress: String, private val log: (String) -> Unit) : Closeable {
+        val bluetoothAddress: String, val phoneAddress: String, private val log: (String) -> Unit,
+        private val handsFree: PioneerHandsFreeSession?) : Closeable {
+        internal fun wifiReady() { handsFree?.wifiReady() }
+        internal fun carPlayActive(active: Boolean) { handsFree?.sessionActive(active) }
         private val bootstrapClosed=AtomicBoolean(false)
         private lateinit var source: BlockingDuplexByteStream
         internal fun attach(stream: BlockingDuplexByteStream) { source=stream }
@@ -103,14 +121,20 @@ object PioneerVehicleWireless {
                 if(bootstrapClosed.compareAndSet(false,true)) {
                     source.close()
                     // Never wait for vendor Binder callbacks under the controller's session lock.
-                    Thread({ runCatching { serial.closeBootstrap() }.onFailure {
+                    Thread({ runCatching {
+                        serial.closeBootstrap()
+                        handsFree?.serialReleased()
+                    }.onFailure {
                         log("Pioneer bootstrap release pending: ${it.javaClass.simpleName}")
                     } },"pioneer-wireless-bootstrap-release").apply { isDaemon=true;start() }
                 }
             }
         }
         override fun close() = synchronized(lock) {
-            leases.release(this) { serial.close() }
+            leases.release(this) {
+                handsFree?.close()
+                serial.close()
+            }
         }
     }
 }

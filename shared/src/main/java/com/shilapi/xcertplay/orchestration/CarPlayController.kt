@@ -539,14 +539,21 @@ class CarPlayController(
         if (!current()) return
         val btPrefs = appContext.getSharedPreferences("xcertplay_airplay", android.content.Context.MODE_PRIVATE)
         if (!current()) return
-        if (btPrefs.getBoolean("bt_suspend_during_carplay", false)) {
+        val suspendBluetooth = btPrefs.getBoolean("bt_suspend_during_carplay", false)
+        val dropMusic = btPrefs.getBoolean("car_music_link_drop", false)
+        if (pioneerVehicleWireless) synchronized(sessionLock) {
+            if (current()) pioneerWirelessConnection?.carPlayActive(
+                !suspendBluetooth && !dropMusic && !airPlayConfig.disableAudioOutput,
+            )
+        }
+        if (suspendBluetooth) {
             // Bluetooth suspension also checks ownership when its delayed command runs.
             BydBluetoothSuspend.suspend(appContext, this@CarPlayController, btSuspendDelayMs(btPrefs),
                 log = { debugLog(it) }) { current() }
         }
         if (!current()) return
         CarMusicLinkDrop.start(appContext, this,
-            enabled = btPrefs.getBoolean("car_music_link_drop", false),
+            enabled = dropMusic,
             carBluetoothAudio = airPlayConfig.disableAudioOutput,
             address = if (isWiredTransport) config.wirelessBluetoothDeviceAddress else wirelessIphoneAddress,
             stillActive = ::current) { debugLog(it) }
@@ -587,6 +594,7 @@ class CarPlayController(
                     wirelessPerformance?.close()
                     wirelessPerformance = null
                     activeSession = null
+                    pioneerWirelessConnection?.carPlayActive(false)
                     true
                 }
             }
@@ -3375,6 +3383,7 @@ class CarPlayController(
                         wirelessFailureReported.get() || !wirelessTunnelReady.get()) return@Thread
                     debugLog("wireless handoff ready; closing Bluetooth bootstrap transport")
                     closeBluetoothBootstrapTransport()
+                    pioneerWirelessConnection?.wifiReady()
                     onStatus(CarPlayStatus.WirelessActive, generation)
                 }
             },
