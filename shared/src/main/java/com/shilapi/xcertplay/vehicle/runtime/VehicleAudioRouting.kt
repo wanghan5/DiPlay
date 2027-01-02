@@ -12,9 +12,13 @@ object VehicleAudioRouting {
                 VehiclePlaybackProtection.beforeSourceActivation(report)
                 implementation.selectMediaSource(report)
             }
+            override fun prepareCallAudio(report: (String) -> Unit) {
+                VehiclePlaybackProtection.beforeSourceActivation(report)
+                implementation.prepareCallAudio(report)
+            }
         }
 
-    private val pioneerRoute = PioneerAudioRouteAdapter
+    private val pioneerRoute = protectedRoute(PioneerAudioRouteAdapter)
     private val defaultRoute = protectedRoute(DefaultAudioRouteController)
     // Reuse wrappers on the PCM write path, while still honoring adaptation changes.
     val selected: AudioRouteController

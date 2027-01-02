@@ -13,6 +13,8 @@ interface AudioRouteController {
     fun independentSpeechFocus(attributes: AudioAttributes): Boolean
     fun acceptsLegacyStream(stream: Int): Boolean
     fun selectMediaSource(report: (String) -> Unit)
+    /** Prepare the vehicle route for CarPlay telephony without selecting the media source on every head unit. */
+    fun prepareCallAudio(report: (String) -> Unit) = Unit
 }
 
 /** Standard Android behavior when no vehicle-specific audio policy is available. */
